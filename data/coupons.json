@@ -1,0 +1,9 @@
+[
+  {
+    "code": "WELCOME10",
+    "type": "percent",
+    "value": 10,
+    "minOrder": 499,
+    "active": true
+  }
+]

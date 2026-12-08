@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505"><meta name="description" content="Discover premium streetwear and lifestyle essentials at SWAH.IN."><title>Your Profile | SWAH.IN</title><link rel="preconnect" href="https://images.unsplash.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="css/style.css"><script defer src="js/products.js"></script><script defer src="js/main.js"></script></head>
+<body><div data-header></div><main class="wrap"><section class="page-top"><span class="eyebrow">Your account</span><h1>PROFILE.</h1></section><div id="profileData"><p class="muted">Loading…</p></div><div id="ordersSection" hidden><h2 style="font-size:1.6rem;margin-top:34px">YOUR ORDERS.</h2><div id="ordersList"><p class="muted">Loading orders…</p></div></div></main><div data-footer></div></body>
+<script>
+document.addEventListener('DOMContentLoaded',async()=>{
+  const root=document.getElementById('profileData');
+  const ordersSection=document.getElementById('ordersSection');
+  const ordersList=document.getElementById('ordersList');
+  const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(n)||0);
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let user=null;
+  try{const r=await fetch('/api/auth/me');user=(await r.json()).user;}catch(e){user=null;}
+
+  if(!user){
+    root.innerHTML=`<p class="muted">You are browsing as a guest.</p>
+      <a class="btn" href="/api/auth/google?next=profile.html">Sign in with Google</a>
+      <p class="muted" style="margin-top:14px"><a href="index.html">Continue shopping →</a></p>`;
+    return;
+  }
+
+  // Account card
+  root.innerHTML=`
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px">
+      ${user.avatar?`<img src="${esc(user.avatar)}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover">`:''}
+      <div><h2 style="margin:0;font-size:1.5rem">${esc(user.name||'Account')}</h2>
+      <p class="muted" style="margin:4px 0 0">${esc(user.email||'')}</p></div>
+    </div>
+    <p class="muted">Signed in with Google · Account <strong>${esc(user.googleId||'')}</strong></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+      <a class="btn" href="cart.html">View bag</a>
+      ${user.isAdmin?'<a class="btn ghost" href="admin.html">Admin panel</a>':''}
+      <button class="btn ghost" id="logoutBtn">Log out</button>
+    </div>`;
+  document.getElementById('logoutBtn').onclick=async()=>{
+    await fetch('/api/auth/logout',{method:'POST'});
+    location.href='login.html';
+  };
+
+  // Order history
+  try{
+    const r=await fetch('/api/user/orders');const d=await r.json();
+    const orders=d.orders||[];
+    ordersSection.hidden=orders.length===0;
+    if(!orders.length){root.insertAdjacentHTML('beforeend','');return;}
+    ordersList.innerHTML=orders.map(o=>`
+      <div class="editor-card" style="margin:14px 0;padding:18px;border:1px solid rgba(255,255,255,.12);border-radius:15px;background:#101010">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div><span class="eyebrow">ORDER</span><strong>${esc(o.id)}</strong><br><small class="muted">${new Date(o.createdAt).toLocaleString('en-IN')}</small></div>
+          <div style="text-align:right"><strong>${money(o.total)}</strong><br>
+          <span class="muted" style="font-size:.8rem">${esc(o.paymentMethod||'COD')} · ${esc(o.paymentStatus||'Pending')}</span></div>
+        </div>
+        <p class="muted" style="margin:12px 0 0;font-size:.85rem">${(o.items||[]).map(x=>`${esc(x.name||x.id)} × ${Number(x.qty)||1}`).join(' · ')}</p>
+      </div>`).join('');
+  }catch(e){ordersList.innerHTML='<p class="muted">Could not load orders.</p>';}
+});
+</script>

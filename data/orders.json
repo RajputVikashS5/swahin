@@ -1,0 +1,113 @@
+[
+  {
+    "id": "SW37238599",
+    "createdAt": "2026-11-30T11:13:58.599Z",
+    "customerId": null,
+    "items": [
+      {
+        "key": "tee-01|S|Black",
+        "id": "tee-01",
+        "size": "S",
+        "color": "Black",
+        "qty": 1,
+        "name": "After Hours Graphic Tee",
+        "price": 1299
+      }
+    ],
+    "customer": {
+      "name": "Sidd",
+      "email": "sidd@gmail",
+      "phone": "2222222222",
+      "address": "New new",
+      "city": "Muradnagar ",
+      "state": "Uttar Pradesh ",
+      "pin": "201209",
+      "paymentMethod": "COD"
+    },
+    "subtotal": 1299,
+    "shipping": 69,
+    "discount": 0,
+    "coupon": "",
+    "total": 1368,
+    "paymentMethod": "COD",
+    "paymentStatus": "Pending",
+    "status": "New"
+  },
+  {
+    "id": "SW27568546",
+    "createdAt": "2026-11-30T08:32:48.546Z",
+    "customerId": null,
+    "items": [
+      {
+        "key": "hoodie-01|S|Black",
+        "id": "hoodie-01",
+        "size": "S",
+        "color": "Black",
+        "qty": 1,
+        "name": "Static Signal Hoodie",
+        "price": 2499
+      },
+      {
+        "key": "product-1795984886943|One Size1|blue",
+        "id": "product-1795984886943",
+        "size": "One Size1",
+        "color": "blue",
+        "qty": 1,
+        "name": "new bra 01",
+        "price": 700
+      }
+    ],
+    "customer": {
+      "name": "sidd",
+      "email": "sjishwsh@hshvh",
+      "phone": "6655",
+      "address": "ejndebdceebj",
+      "city": "Yamuna Nagar",
+      "state": "Haryana",
+      "pin": "135001",
+      "paymentMethod": "COD"
+    },
+    "subtotal": 3199,
+    "shipping": 0,
+    "discount": 0,
+    "coupon": "",
+    "total": 3199,
+    "paymentMethod": "COD",
+    "paymentStatus": "Pending",
+    "status": "New"
+  },
+  {
+    "id": "SW86393693",
+    "createdAt": "2026-11-29T21:06:33.693Z",
+    "customerId": null,
+    "items": [
+      {
+        "key": "demo-women-rings|S|Black",
+        "id": "demo-women-rings",
+        "size": "S",
+        "color": "Black",
+        "qty": 1,
+        "name": "Rings — Demo Essential",
+        "price": 999
+      }
+    ],
+    "customer": {
+      "name": "deee",
+      "email": "edede@sguh",
+      "phone": "1t325365365",
+      "address": "jsdihufcuew",
+      "city": "Ghaziabad",
+      "state": "Uttar Pradesh",
+      "pin": "201002",
+      "paymentMethod": "COD"
+    },
+    "subtotal": 999,
+    "shipping": 69,
+    "discount": 0,
+    "coupon": "",
+    "total": 1068,
+    "paymentMethod": "COD",
+    "paymentStatus": "Pending",
+    "status": "New"
+  }
+]

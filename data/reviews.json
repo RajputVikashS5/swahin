@@ -1,0 +1,20 @@
+[
+  {
+    "id": "sample-1",
+    "name": "Sample customer",
+    "rating": 5,
+    "title": "A sample review",
+    "body": "Demo content only — replace this with a verified customer review before publishing.",
+    "visible": true,
+    "isSample": true
+  },
+  {
+    "id": "sample-2",
+    "name": "Your customer",
+    "rating": 4,
+    "title": "Your review goes here",
+    "body": "Placeholder review. Please edit or remove this sample in the admin panel.",
+    "visible": true,
+    "isSample": true
+  }
+]

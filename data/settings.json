@@ -1,0 +1,416 @@
+{
+  "heroImage": "/uploads/1796748034882-spiti-winter-207.jpg",
+  "heroEyebrow": "The new streetwear edit",
+  "heroTitle": "MERRY CHRISTMAS",
+  "heroDescription": "Redefine your style. Discover the latest drops.",
+  "shippingRules": [
+    {
+      "prefix": "11",
+      "label": "Delhi NCR",
+      "charge": 49
+    },
+    {
+      "prefix": "20",
+      "label": "Uttar Pradesh West",
+      "charge": 69
+    },
+    {
+      "prefix": "21",
+      "label": "Uttar Pradesh East",
+      "charge": 79
+    },
+    {
+      "prefix": "",
+      "label": "Rest of India",
+      "charge": 99
+    }
+  ],
+  "freeShippingAbove": 1999,
+  "categories": [
+    {
+      "name": "Men",
+      "image": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1000",
+      "url": "category.html?gender=Men",
+      "description": "Explore the men edit"
+    },
+    {
+      "name": "Women",
+      "image": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1000",
+      "url": "category.html?gender=Women",
+      "description": "Explore the women edit"
+    }
+  ],
+  "subcategories": {
+    "Clothing": [
+      {
+        "name": "T-Shirts",
+        "description": "Discover pieces"
+      },
+      {
+        "name": "Hoodies",
+        "description": "Discover pieces"
+      },
+      {
+        "name": "Pants",
+        "description": "Discover pieces"
+      },
+      {
+        "name": "Tops",
+        "description": "Discover pieces"
+      },
+      {
+        "name": "Jeans",
+        "description": "Discover pieces"
+      },
+      {
+        "name": "Socks",
+        "description": "Discover pieces"
+      }
+    ],
+    "Accessories": [
+      {
+        "name": "Pendants",
+        "description": "Discover pieces"
+      },
+      {
+        "name": "Necklaces",
+        "description": "Discover pieces"
+      },
+      {
+        "name": "Rings",
+        "description": "Discover pieces"
+      },
+      {
+        "name": "Earrings",
+        "description": "Discover pieces"
+      },
+      {
+        "name": "Bracelets",
+        "description": "Discover pieces"
+      },
+      {
+        "name": "Chains",
+        "description": "Discover pieces"
+      }
+    ]
+  },
+  "catalog": {
+    "Men": {
+      "Clothing": [
+        "Tee",
+        "Shirt",
+        "Jeans",
+        "Socks",
+        "Jacket",
+        "Hoodie"
+      ],
+      "Accessories": [
+        "Pendants",
+        "Belts",
+        "Rings",
+        "Bracelets",
+        "Jeans Chain"
+      ]
+    },
+    "Women": {
+      "Clothing": [
+        "Tees",
+        "Tops",
+        "Shirts",
+        "Jeans",
+        "Kurti",
+        "Skirt",
+        "Scarf",
+        "Pants",
+        "Socks",
+        "Jackets",
+        "Sweatshirts",
+        "Zipper",
+        "Coat"
+      ],
+      "Accessories": [
+        "Earrings",
+        "Rings",
+        "Bracelets",
+        "Pendants",
+        "Waistchains",
+        "Anklets"
+      ],
+      "Under Garments": [
+        "Bra",
+        "Panties",
+        "Sets"
+      ]
+    }
+  },
+  "catalogImages": {
+    "Men": "/uploads/1796069909864-mens_.jpeg",
+    "Women": "/uploads/1796070093118-women.jpeg",
+    "Men-Clothing": "/uploads/1796404415837-IMG_3447.jpeg",
+    "Men-Accessories": "/uploads/1796070049226-m_accessories.jpeg",
+    "Women-Clothing": "/uploads/1796403878431-IMG_3444.jpeg",
+    "Women-Accessories": "/uploads/1796404231707-IMG_3446.jpeg",
+    "Women-Under Garments": "/uploads/1796404060029-IMG_3445.jpeg",
+    "Men-Clothing-Tee": "/uploads/1796405175850-IMG_3452.jpeg",
+    "Men-Clothing-Shirt": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Jeans": "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Socks": "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Jacket": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Hoodie": "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Pendants": "/uploads/1796404992750-IMG_3451.jpeg",
+    "Men-Accessories-Belts": "/uploads/1796404582917-IMG_3448.jpeg",
+    "Men-Accessories-Rings": "/uploads/1796070080668-men_rings.jpeg",
+    "Men-Accessories-Bracelets": "/uploads/1796404801519-IMG_3449.jpeg",
+    "Men-Accessories-Jeans Chain": "/uploads/1796404873770-IMG_3450.jpeg",
+    "Women-Clothing-Tees": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Tops": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Shirts": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Jeans": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Kurti": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Skirt": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Scarf": "https://images.unsplash.com/photo-1578587018452-892bacefd3f2?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Pants": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Socks": "https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Jackets": "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Sweatshirts": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Zipper": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Coat": "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Earrings": "/uploads/1796412814877-IMG_3455.jpeg",
+    "Women-Accessories-Rings": "/uploads/1796070130499-w_rings.jpeg",
+    "Women-Accessories-Bracelets": "/uploads/1796070137723-w_braceltes.jpeg",
+    "Women-Accessories-Pendants": "/uploads/1796070145445-w_pendent.jpeg",
+    "Women-Accessories-Waistchains": "/uploads/1796412583978-IMG_3453.jpeg",
+    "Women-Accessories-Anklets": "/uploads/1796412695286-IMG_3454.jpeg",
+    "Women-Under Garments-Bra": "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
+    "Women-Under Garments-Panties": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85",
+    "Women-Under Garments-Sets": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Tee-Graphic Tees": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Tee-Oversized Tees": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Tee-Basic Tees": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Shirt-Casual Shirts": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Shirt-Printed Shirts": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Shirt-Overshirts": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Jeans-Straight Fit": "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Jeans-Baggy Fit": "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Jeans-Slim Fit": "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Socks-Ankle Socks": "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Socks-Crew Socks": "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Jacket-Bomber Jackets": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Jacket-Denim Jackets": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Hoodie-Pullover Hoodies": "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=700&q=85",
+    "Men-Clothing-Hoodie-Zip Hoodies": "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Pendants-Chain Pendants": "https://images.unsplash.com/photo-1627225924765-552d49cf47ad?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Pendants-Minimal Pendants": "https://images.unsplash.com/photo-1627225924765-552d49cf47ad?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Belts-Leather Belts": "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Belts-Casual Belts": "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Rings-Statement Rings": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Rings-Minimal Rings": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Bracelets-Chain Bracelets": "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Bracelets-Beaded Bracelets": "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Jeans Chain-Wallet Chains": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85",
+    "Men-Accessories-Jeans Chain-Decorative Chains": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Tees-Graphic Tees": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Tees-Basic Tees": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Tees-Oversized Tees": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Tops-Crop Tops": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Tops-Ribbed Tops": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Tops-Casual Tops": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Shirts-Casual Shirts": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Shirts-Printed Shirts": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Jeans-Wide Leg Jeans": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Jeans-Straight Fit Jeans": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Jeans-Baggy Jeans": "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Kurti-Short Kurtis": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Kurti-Long Kurtis": "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Skirt-Mini Skirts": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Skirt-Midi Skirts": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Scarf-Printed Scarves": "https://images.unsplash.com/photo-1578587018452-892bacefd3f2?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Scarf-Everyday Scarves": "https://images.unsplash.com/photo-1578587018452-892bacefd3f2?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Pants-Wide Leg Pants": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Pants-Cargo Pants": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Socks-Ankle Socks": "https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Socks-Crew Socks": "https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Jackets-Denim Jackets": "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Jackets-Cropped Jackets": "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Sweatshirts-Oversized Sweatshirts": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Sweatshirts-Classic Sweatshirts": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Zipper-Zip Sweatshirts": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Zipper-Zip Jackets": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Coat-Long Coats": "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=85",
+    "Women-Clothing-Coat-Short Coats": "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Earrings-Stud Earrings": "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Earrings-Hoop Earrings": "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Earrings-Drop Earrings": "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Rings-Statement Rings": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Rings-Stackable Rings": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Bracelets-Chain Bracelets": "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Bracelets-Charm Bracelets": "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Pendants-Pendant Necklaces": "https://images.unsplash.com/photo-1627225924765-552d49cf47ad?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Pendants-Layered Pendants": "https://images.unsplash.com/photo-1627225924765-552d49cf47ad?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Waistchains-Minimal Waistchains": "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Waistchains-Statement Waistchains": "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Anklets-Chain Anklets": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=85",
+    "Women-Accessories-Anklets-Charm Anklets": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=85",
+    "Women-Under Garments-Bra-Everyday Bras": "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
+    "Women-Under Garments-Bra-Sports Bras": "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
+    "Women-Under Garments-Panties-Briefs": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85",
+    "Women-Under Garments-Panties-Seamless Panties": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=85",
+    "Women-Under Garments-Sets-Matching Sets": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=700&q=85",
+    "Women-Under Garments-Sets-Everyday Sets": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=700&q=85"
+  },
+  "catalogTypes": {
+    "Men": {
+      "Clothing": {
+        "Tee": [
+          "Graphic Tees",
+          "Oversized Tees",
+          "Basic Tees"
+        ],
+        "Shirt": [
+          "Casual Shirts",
+          "Printed Shirts",
+          "Overshirts"
+        ],
+        "Jeans": [
+          "Straight Fit",
+          "Baggy Fit",
+          "Slim Fit"
+        ],
+        "Socks": [
+          "Ankle Socks",
+          "Crew Socks"
+        ],
+        "Jacket": [
+          "Bomber Jackets",
+          "Denim Jackets"
+        ],
+        "Hoodie": [
+          "Pullover Hoodies",
+          "Zip Hoodies"
+        ]
+      },
+      "Accessories": {
+        "Pendants": [
+          "Chain Pendants",
+          "Minimal Pendants"
+        ],
+        "Belts": [
+          "Leather Belts",
+          "Casual Belts"
+        ],
+        "Rings": [
+          "Statement Rings",
+          "Minimal Rings"
+        ],
+        "Bracelets": [
+          "Chain Bracelets",
+          "Beaded Bracelets"
+        ],
+        "Jeans Chain": [
+          "Wallet Chains",
+          "Decorative Chains"
+        ]
+      }
+    },
+    "Women": {
+      "Clothing": {
+        "Tees": [
+          "Graphic Tees",
+          "Basic Tees",
+          "Oversized Tees"
+        ],
+        "Tops": [
+          "Crop Tops",
+          "Ribbed Tops",
+          "Casual Tops"
+        ],
+        "Shirts": [
+          "Casual Shirts",
+          "Printed Shirts"
+        ],
+        "Jeans": [
+          "Wide Leg Jeans",
+          "Straight Fit Jeans",
+          "Baggy Jeans"
+        ],
+        "Kurti": [
+          "Short Kurtis",
+          "Long Kurtis"
+        ],
+        "Skirt": [
+          "Mini Skirts",
+          "Midi Skirts"
+        ],
+        "Scarf": [
+          "Printed Scarves",
+          "Everyday Scarves"
+        ],
+        "Pants": [
+          "Wide Leg Pants",
+          "Cargo Pants"
+        ],
+        "Socks": [
+          "Ankle Socks",
+          "Crew Socks"
+        ],
+        "Jackets": [
+          "Denim Jackets",
+          "Cropped Jackets"
+        ],
+        "Sweatshirts": [
+          "Oversized Sweatshirts",
+          "Classic Sweatshirts"
+        ],
+        "Zipper": [
+          "Zip Sweatshirts",
+          "Zip Jackets"
+        ],
+        "Coat": [
+          "Long Coats",
+          "Short Coats"
+        ]
+      },
+      "Accessories": {
+        "Earrings": [
+          "Stud Earrings",
+          "Hoop Earrings",
+          "Drop Earrings"
+        ],
+        "Rings": [
+          "Statement Rings",
+          "Stackable Rings"
+        ],
+        "Bracelets": [
+          "Chain Bracelets",
+          "Charm Bracelets"
+        ],
+        "Pendants": [
+          "Pendant Necklaces",
+          "Layered Pendants"
+        ],
+        "Waistchains": [
+          "Minimal Waistchains",
+          "Statement Waistchains"
+        ],
+        "Anklets": [
+          "Chain Anklets",
+          "Charm Anklets"
+        ]
+      },
+      "Under Garments": {
+        "Bra": [
+          "Everyday Bras",
+          "Sports Bras"
+        ],
+        "Panties": [
+          "Briefs",
+          "Seamless Panties"
+        ],
+        "Sets": [
+          "Matching Sets",
+          "Everyday Sets"
+        ]
+      }
+    }
+  }
+}

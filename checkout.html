@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505"><title>Checkout | SWAH.IN</title><link rel="preconnect" href="https://images.unsplash.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="css/style.css"><script defer src="js/products.js"></script><script defer src="js/main.js"></script></head><body><div data-header></div><main class="wrap"><section class="page-top"><span class="eyebrow">Almost yours</span><h1>CHECKOUT.</h1></section>
+
+<!-- Shown when the visitor has not signed in with Google yet -->
+<section id="checkoutGate" class="form-card" hidden style="text-align:center">
+  <span class="eyebrow">Almost there</span>
+  <h2 style="font-size:1.8rem">SIGN IN TO CHECK OUT</h2>
+  <p class="muted">Sign in with Google so your account details and order history are saved.</p>
+  <a class="btn" id="checkoutGoogleBtn" href="/api/auth/google?next=checkout.html">Sign in with Google</a>
+  <p class="muted" style="margin-top:14px"><a href="index.html">← Back to shop</a></p>
+</section>
+
+<div class="checkout-layout" id="checkoutBody">
+<form class="form-card" id="checkoutForm" style="margin:0;width:100%">
+  <h2>Delivery details</h2>
+  <label>Full name</label><input required name="name">
+  <label>Email</label><input required type="email" name="email" readonly>
+  <label>Phone</label><input required type="tel" name="phone" pattern="[0-9+ -]{10,15}">
+  <label>Address</label><input required name="address">
+  <label>City</label><input required name="city" id="cityInput">
+  <label>State</label><input required name="state" id="stateInput">
+  <label>PIN code</label><input required name="pin" id="pinInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit PIN code">
+  <p id="shippingMessage" class="muted">Enter your PIN code to calculate delivery charges.</p>
+  <h3>Coupon code</h3>
+  <div class="search-box"><input id="couponInput" placeholder="Enter coupon code"><button class="btn small" type="button" id="applyCoupon">Apply</button></div>
+  <p id="couponMessage" class="muted"></p>
+  <h3>Payment</h3>
+  <label class="payment-choice"><input type="radio" name="paymentMethod" value="COD" checked> Cash on delivery (order confirmation required)</label>
+  <p class="muted">COD orders are saved to your admin panel as pending confirmation.</p>
+  <button class="btn" type="submit">Place order</button>
+</form>
+<aside class="summary"><h3>Order summary</h3><div id="checkoutSummary"></div></aside>
+</div>
+</main><div data-footer></div>
+<script>
+document.addEventListener('DOMContentLoaded',async()=>{
+  // Require a Google sign-in before checkout.
+  let user=null;
+  try{const r=await fetch('/api/auth/me');user=(await r.json()).user;}catch(e){user=null;}
+
+  const gate=document.getElementById('checkoutGate');
+  const body=document.getElementById('checkoutBody');
+  if(!user){
+    gate.hidden=false;body.style.display='none';
+    document.getElementById('checkoutGoogleBtn').href='/api/auth/google?next=checkout.html';
+    return;
+  }
+  gate.hidden=true;body.style.display='';
+
+  // Pre-fill account + stored contact details
+  const form=document.getElementById('checkoutForm');
+  if(user.email)form.email.value=user.email;
+  if(user.name)form.name.value=user.name;
+  if(user.phone)form.phone.value=user.phone;
+  if(user.address)form.address.value=user.address;
+  if(user.city)document.getElementById('cityInput').value=user.city;
+  if(user.state)document.getElementById('stateInput').value=user.state;
+  if(user.pin)document.getElementById('pinInput').value=user.pin;
+
+  const c=cart(),subtotal=c.reduce((s,x)=>{const p=SWAH_PRODUCTS.find(p=>p.id===x.id);return s+(p?p.price*x.qty:0)},0);
+  let shipping=null,discount=0,appliedCoupon='';
+  const summary=document.getElementById('checkoutSummary');
+  const moneyFmt=n=>money(n);
+  function draw(){summary.innerHTML=c.length?c.map(x=>{const p=SWAH_PRODUCTS.find(p=>p.id===x.id);return p?`<p>${p.name} × ${x.qty}<strong style="float:right">${moneyFmt(p.price*x.qty)}</strong></p>`:''}).join('')+`<hr><p>Subtotal <strong style="float:right">${moneyFmt(subtotal)}</strong></p><p>Shipping <strong style="float:right">${shipping===null?'Enter PIN':shipping===0?'FREE':moneyFmt(shipping)}</strong></p><p>Discount <strong style="float:right">−${moneyFmt(discount)}</strong></p><hr><h3>Total <strong style="float:right">${moneyFmt(Math.max(0,subtotal+(shipping||0)-discount))}</strong></h3>`:'Your bag is empty.'}
+  draw();
+
+  const pin=document.getElementById('pinInput');let timer;
+  pin.addEventListener('input',()=>{clearTimeout(timer);shipping=null;draw();timer=setTimeout(async()=>{if(!/^\d{6}$/.test(pin.value))return;try{const r=await fetch('/api/shipping/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin.value,subtotal})});const d=await r.json();if(!r.ok)throw Error(d.error);shipping=d.charge;try{const geo=await fetch('https://api.postalpincode.in/pincode/'+pin.value);const gd=await geo.json();const po=gd?.[0]?.PostOffice?.[0];if(po){document.getElementById('cityInput').value=po.District||po.Block||'';document.getElementById('stateInput').value=po.State||''}}catch{}document.getElementById('shippingMessage').textContent=`${d.label}: ${shipping===0?'Free':moneyFmt(shipping)}`;draw()}catch(e){document.getElementById('shippingMessage').textContent=e.message}},350)});
+
+  document.getElementById('applyCoupon').addEventListener('click',async()=>{const code=document.getElementById('couponInput').value.trim();try{const r=await fetch('/api/coupon/validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,subtotal})});const d=await r.json();if(!r.ok)throw Error(d.error);discount=d.discount;appliedCoupon=d.code;document.getElementById('couponMessage').textContent=`${d.code} applied — ${moneyFmt(discount)} off`;draw()}catch(e){discount=0;appliedCoupon='';document.getElementById('couponMessage').textContent=e.message;draw()}});
+
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!c.length){toast('Your bag is empty');return}
+    if(shipping===null){toast('Enter a valid PIN code first');return}
+    const formData=new FormData(form);const customer=Object.fromEntries(formData);
+    const paymentMethod=formData.get('paymentMethod')||'COD';
+    const total=Math.max(0,subtotal+shipping-discount);
+    try{
+      const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:c,customer,subtotal,shipping,discount,coupon:appliedCoupon,paymentMethod,total})});
+      const d=await r.json();
+      if(!r.ok)throw Error(d.error);
+      localStorage.setItem('swah_last_order',JSON.stringify({number:d.orderId,items:c,total,customer,paymentStatus:'Pending'}));
+      localStorage.removeItem('swah_cart');
+      location.href='order-success.html';
+    }catch(x){
+      toast(x.message||'Could not place order');
+    }
+  });
+});
+</script></body></html>
