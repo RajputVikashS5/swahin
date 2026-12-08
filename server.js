@@ -215,7 +215,10 @@ app.use(express.static(ROOT,{extensions:['html','js','css'],dotfiles:'deny'}));
 app.get('*',async(req,res)=>res.sendFile(path.join(ROOT,'index.html')));
 app.use((err,req,res,next)=>{console.error('Unhandled error:',err);res.status(500).json({error:'Something went wrong.'});});
 
-// Connect to MongoDB, then start the server.
-connect().then(()=>{
-  app.listen(process.env.PORT||3000,()=>console.log(`SWAH.IN running on http://localhost:${process.env.PORT||3000}`));
-}).catch(()=>process.exit(1));
+// Start listening IMMEDIATELY. Hostinger's managed Node.js platform expects the
+// app to call listen() within a few seconds, so we must NOT gate it on MongoDB:
+// the catalog is file-based, so the storefront works even while the DB is still
+// connecting or briefly unreachable. Mongo is connected (and retried) in the
+// background; only Google sign-in and order persistence depend on it.
+app.listen(process.env.PORT||3000,()=>console.log(`SWAH.IN running on port ${process.env.PORT||3000}`));
+connect();
