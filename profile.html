@@ -34,6 +34,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
     </div>`;
   document.getElementById('logoutBtn').onclick=async()=>{
     await fetch('/api/auth/logout',{method:'POST'});
+    // Clear the saved bag so it doesn't linger for the next (guest) visitor.
+    localStorage.removeItem('swah_cart');
+    if(typeof updateCartCount==='function')updateCartCount();
     location.href='login.html';
   };
 
