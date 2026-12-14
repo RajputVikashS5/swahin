@@ -1,21 +1,16 @@
 {
   "name": "swah-store",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "SWAH.IN storefront with secure admin backend",
+  "description": "SWAH.IN — MERN stack: Express + MongoDB backend, React SPA frontend. Run both with a single command.",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js"
-  },
-  "dependencies": {
-    "dotenv": "^16.4.7",
-    "express": "^4.21.2",
-    "express-rate-limit": "^7.5.0",
-    "express-session": "^1.18.1",
-    "helmet": "^8.0.0",
-    "mongoose": "^9.13.2",
-    "multer": "^1.4.5-lts.1",
-    "passport": "^0.7.0",
-    "passport-google-oauth20": "^2.0.0"
+    "dev": "node run.js",
+    "start": "node run.js",
+    "backend": "node backend/server.js",
+    "frontend": "node_modules/vite/bin/vite.js --prefix frontend",
+    "install:backend": "npm install --prefix backend",
+    "install:frontend": "npm install --prefix frontend",
+    "test:email": "npm run test:email --prefix backend",
+    "build:frontend": "npm run build --prefix frontend"
   }
 }

@@ -1,0 +1,1 @@
+Place your official SWAH.IN logo in this folder. Then update the logo slot in js/main.js. The temporary text wordmark is not a replacement logo.
