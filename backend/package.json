@@ -7,10 +7,13 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test:email": "node test-email-service.js"
+    "test:email": "node test-email-service.js",
+    "migrate:catalog": "node scripts/migrate-catalog-to-mongo.js",
+    "migrate:imagekit": "node scripts/migrate-to-imagekit.js"
   },
   "dependencies": {
     "brevo": "^1.0.0",
+    "connect-mongo": "^5.1.0",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",

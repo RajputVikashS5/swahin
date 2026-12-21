@@ -22,32 +22,34 @@ Based on provided specifications:
 **Estimated Time:** 4-6 hours
 
 #### Implementation Steps:
-1. **Setup Email Service Provider**
-   - Sign up for Resend (recommended) or SendGrid
-   - Verify domain: `swah.in`
-   - Get API keys
+1. **Setup Email Service Provider (Brevo)**
+   - The email service is **Brevo** (formerly Sendinblue) via SMTP (not Resend).
+   - Create an SMTP key: Brevo Dashboard → Transactional Email → SMTP Keys.
+   - Verify a sending address (e.g. `support@swah.in`).
 
 2. **Environment Configuration**
    ```bash
-   # Add to .env
-   EMAIL_SERVICE=resend
-   RESEND_API_KEY=re_xxxxxxxxxxxx
-   EMAIL_FROM=orders@swah.in
+   # Add to backend/.env
+   BREVO_SMTP_HOST=smtp-relay.brevo.com
+   BREVO_SMTP_PORT=587
+   EMAIL_SMTP_USER=support@swah.in       # SMTP username = your Brevo account email
+   EMAIL_SMTP_PASS=xsmtps-xxxx...        # SMTP KEY (starts with xsmtps-)
+   EMAIL_FROM=support@swah.in
    EMAIL_FROM_NAME=SWAH.IN
    ```
 
-3. **Create Email Service Module**
-   - File: `utils/emailService.js`
-   - Functions: `sendOrderConfirmation()`, `sendOrderStatusUpdate()`
+3. **Email Service Module (already implemented)**
+   - File: `backend/utils/emailService.js`
+   - Sends via `nodemailer` + Brevo SMTP; `sendOrderConfirmation()` wired to the
+     COD and Razorpay order endpoints. See `backend/test-email-service.js` to test.
 
 4. **Integrate with Order Creation**
-   - Update COD order endpoint (`/api/orders`)
-   - Update Razorpay verification endpoint
-   - Send email after successful order creation
+   - COD order endpoint (`/api/orders`) fires `sendOrderConfirmation()` after commit.
+   - Razorpay verification path does the same.
 
-5. **Basic Email Templates**
-   - Order confirmation template
-   - Error handling for email failures
+5. **Email Templates & Error Handling**
+   - Confirmation template in `emailService.js`; email failures are logged but do not
+     fail the order (non-blocking).
 
 ### 1.2 Session Security Implementation
 **Problem:** No session timeout management
@@ -260,27 +262,24 @@ Based on provided specifications:
 
 ## Technical Dependencies
 
-### New NPM Packages Required
+### NPM Packages (email)
 ```bash
-# Email (choose one)
-npm install resend
-# OR
-npm install @sendgrid/mail
-
-# Security
-npm install csurf
-
-# Optional: Monitoring
-npm install winston  # Logging
-npm install helmet-csp  # Content Security Policy
+# Email via Brevo SMTP
+npm install nodemailer
 ```
+
+> **Note (2026-12):** The original plan proposed Resend + `csurf` + refresh tokens.
+> What was actually built uses **Brevo SMTP** (`nodemailer`), **express-session** with
+> `connect-mongo`, and Google OAuth 2.0 (no refresh-token flow). See `backend/utils/emailService.js`.
 
 ### Environment Variables to Add
 ```bash
-# Email Configuration
-EMAIL_SERVICE=resend
-RESEND_API_KEY=re_xxxxxxxxxxxx
-EMAIL_FROM=orders@swah.in
+# Email Configuration (Brevo SMTP)
+BREVO_SMTP_HOST=smtp-relay.brevo.com
+BREVO_SMTP_PORT=587
+EMAIL_SMTP_USER=support@swah.in
+EMAIL_SMTP_PASS=xsmtps-xxxxxxxx
+EMAIL_FROM=support@swah.in
 EMAIL_FROM_NAME=SWAH.IN
 
 # Session Configuration
@@ -456,12 +455,12 @@ CSRF_SECRET=your_csrf_secret
 
 ## Next Steps
 
-### Immediate Actions (Today)
-1. [ ] Sign up for Resend.com
-2. [ ] Create `utils/emailService.js`
-3. [ ] Implement basic order confirmation
-4. [ ] Create session timeout middleware
-5. [ ] Test with sample orders
+### Immediate Actions (Today) — *done*
+1. [x] Create a Brevo SMTP key (email provider is Brevo, not Resend)
+2. [x] Create `backend/utils/emailService.js`
+3. [x] Implement basic order confirmation
+4. [x] Create session timeout middleware (`middleware/auth.js`)
+5. [x] Test with sample orders
 
 ### Week 1 Goals
 1. [ ] Complete Phase 1 implementation
@@ -483,7 +482,7 @@ CSRF_SECRET=your_csrf_secret
 - **Emergency Contact:** [After Hours]
 
 ### Vendor Support
-- **Resend:** support@resend.com
+- **Brevo (email):** https://www.brevo.com
 - **MongoDB Atlas:** https://support.mongodb.com
 - **Razorpay:** https://razorpay.com/support
 

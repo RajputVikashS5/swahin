@@ -1,1 +1,389 @@
-/* Responsive rules are included in style.css for easy editing. */
+/* ============================================================
+   SWAH.IN — Mobile & Tablet Responsive Optimization
+   Loaded after style.css, splash.css, and admin.css.
+   ============================================================ */
+
+/* Global horizontal overflow guard */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Prevent fixed floating navbar from overlapping top content */
+.swah-app-shell > main {
+  padding-top: 86px;
+}
+
+.swah-app-shell > main.wrap {
+  padding-top: 86px;
+}
+
+/* Remove double top spacing on pages that already use .page-top */
+.swah-app-shell > main .page-top {
+  padding-top: 18px;
+}
+
+/* ── Tablet & Small Desktop (≤ 900px) ─────────────────────── */
+@media (max-width: 900px) {
+  .swah-app-shell > main {
+    padding-top: 82px;
+  }
+
+  .product-detail {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-inline: 16px;
+  }
+
+  .detail-copy {
+    position: static;
+  }
+
+  .listing-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding-inline: 16px;
+  }
+
+  main > .page-top,
+  main > .toolbar,
+  main > .section {
+    padding-inline: 16px;
+  }
+
+  .checkout-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+}
+
+/* ── Mobile Phones (≤ 700px) ──────────────────────────────── */
+@media (max-width: 700px) {
+  /* Safe-area support for notched phones */
+  .navbar {
+    top: max(8px, env(safe-area-inset-top)) !important;
+    width: calc(100% - 16px) !important;
+    height: 58px !important;
+    padding: 0 10px !important;
+    border-radius: 18px !important;
+  }
+
+  .brand img {
+    height: 30px !important;
+    width: auto !important;
+    max-width: 110px !important;
+  }
+
+  .swah-app-shell > main {
+    padding-top: calc(74px + env(safe-area-inset-top));
+  }
+
+  /* Prevent iOS Safari auto-zoom when tapping form fields */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Comfortable touch targets */
+  .icon-btn {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 14px !important;
+  }
+
+  .btn {
+    min-height: 44px;
+    padding: 12px 18px;
+    font-size: 0.74rem;
+    touch-action: manipulation;
+  }
+
+  .btn.small {
+    min-height: 36px;
+    padding: 8px 12px;
+    font-size: 0.66rem;
+  }
+
+  .chip {
+    min-height: 40px;
+    padding: 8px 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+
+  .qty button {
+    width: 40px;
+    height: 40px;
+    font-size: 1.1rem;
+    touch-action: manipulation;
+  }
+
+  /* Hero section sized cleanly for phone viewports */
+  .hero {
+    min-height: min(74svh, 520px) !important;
+    width: calc(100% - 16px) !important;
+    margin: 6px auto 0 !important;
+    border-radius: 18px !important;
+  }
+
+  .hero-content {
+    padding: 24px 20px !important;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.4rem, 12.5vw, 4rem) !important;
+    line-height: 0.98 !important;
+    margin: 0.25em 0 !important;
+  }
+
+  .hero p {
+    font-size: 0.95rem;
+    margin: 0 0 20px;
+  }
+
+  .hero .actions {
+    gap: 10px;
+  }
+
+  .hero .actions .btn {
+    flex: 1 1 auto;
+    min-width: 140px;
+  }
+
+  /* Navigation drawer: full dynamic viewport height + safe-area padding */
+  .drawer {
+    width: min(340px, 86vw) !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom)) !important;
+    gap: 18px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .drawer a {
+    font-size: 1.25rem;
+  }
+
+  /* Section spacing & headings */
+  .section {
+    padding: 44px 0 !important;
+  }
+
+  .section-head {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  h2 {
+    font-size: clamp(1.6rem, 7vw, 2.3rem) !important;
+    margin-bottom: 12px;
+  }
+
+  .page-top {
+    padding: 16px 0 18px !important;
+  }
+
+  .page-top h1 {
+    font-size: clamp(2rem, 10vw, 3.2rem) !important;
+    margin: 0.2em 0 !important;
+  }
+
+  /* Product grids & horizontal sliders */
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .product-slider {
+    gap: 12px !important;
+    padding-bottom: 12px !important;
+    scroll-padding-inline: 2px;
+  }
+
+  .product-slider .product-card {
+    flex: 0 0 60vw !important;
+    max-width: 240px !important;
+  }
+
+  .product-image {
+    border-radius: 12px;
+  }
+
+  .product-info {
+    padding: 9px 2px;
+  }
+
+  .product-info h3 {
+    font-size: 0.84rem;
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+
+  .quick-add {
+    opacity: 1 !important;
+    transform: none !important;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    min-height: 34px;
+    padding: 7px 10px;
+    font-size: 0.62rem;
+  }
+
+  /* Product detail page */
+  .detail-gallery-wrap {
+    max-width: 100%;
+  }
+
+  .gallery-main.swah-carousel-viewport {
+    height: min(52vh, 360px) !important;
+    max-height: 360px !important;
+    border-radius: 14px;
+  }
+
+  .thumbs {
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .thumbs button {
+    flex: 0 0 58px;
+    width: 58px;
+    height: 64px;
+  }
+
+  .detail-copy h1 {
+    font-size: clamp(1.7rem, 7.5vw, 2.4rem) !important;
+    line-height: 1.08;
+  }
+
+  .detail-actions {
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .detail-actions .btn {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  /* Cart & checkout */
+  .cart-row {
+    grid-template-columns: 76px minmax(0, 1fr) !important;
+    gap: 12px !important;
+    padding: 14px 0 !important;
+  }
+
+  .cart-row img {
+    width: 76px !important;
+    height: 92px !important;
+  }
+
+  .cart-row > div:nth-child(3) {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .cart-row .cart-price {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .form-card {
+    padding: 20px 16px !important;
+    border-radius: 16px !important;
+    margin: 20px auto !important;
+  }
+
+  .summary {
+    padding: 18px 16px !important;
+    border-radius: 16px !important;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  .toolbar select {
+    flex: 1 1 160px;
+    min-height: 44px;
+  }
+
+  /* Footer with safe-area bottom inset */
+  .footer {
+    margin-top: 48px;
+    padding: 40px 0 max(24px, env(safe-area-inset-bottom)) !important;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .footer-grid > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 24px;
+    padding-top: 16px;
+  }
+
+  .search-box {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .search-box input {
+    min-width: 0;
+  }
+}
+
+/* ── Extra-Small Phones (≤ 380px) ─────────────────────────── */
+@media (max-width: 380px) {
+  .wrap {
+    width: calc(100% - 20px) !important;
+  }
+
+  .product-grid {
+    gap: 10px !important;
+  }
+
+  .hero-content {
+    padding: 20px 16px !important;
+  }
+
+  .hero .actions {
+    flex-direction: column;
+  }
+
+  .hero .actions .btn {
+    width: 100%;
+  }
+
+  .search-box {
+    flex-direction: column;
+  }
+
+  .search-box .btn {
+    width: 100%;
+  }
+}

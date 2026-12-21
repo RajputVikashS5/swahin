@@ -28,7 +28,6 @@ export default function Footer() {
             <h4>Explore</h4>
             <Link to="/categories">Categories</Link>
             <Link to="/products">Shop all</Link>
-            <Link to="/wishlist">Wishlist</Link>
           </div>
           <div>
             <h4>Help</h4>

@@ -1,60 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { money } from '../utils/index';
-
-const CART_KEY = 'swah_cart';
-
-function loadCart() {
-  try {
-    const v = JSON.parse(localStorage.getItem(CART_KEY) ?? '[]');
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
-}
+import { money, resolveAssetUrl } from '../utils/index';
+import { useStore } from '../context/StoreContext';
 
 export function CartPage() {
-  const [items, setItems] = useState(loadCart());
-  const [products, setProducts] = useState([]);
+  const { user, cart, products, cartLoading, changeQty, removeFromCart, applyCoupon, cartCount } = useStore();
 
-  // Load catalog so we can look up product details for the bag.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
+  const detail = (item) => products.find((p) => String(p.id) === String(item.productId));
+  const subtotal = cart.subtotalPaise / 100;
+  const total = cart.totalPaise / 100;
+
+  // Issues detection
+  const unavailableItems = cart.issues?.unavailable || [];
+  const insufficientStock = cart.issues?.insufficientStock || [];
+
+  const handleApplyCoupon = async () => {
+    const code = prompt('Enter coupon code:');
+    if (code) {
       try {
-        const r = await fetch('/api/products');
-        if (r.ok) setProducts(await r.json());
-      } catch {
-        /* catalog unavailable */
+        await applyCoupon(code);
+      } catch (e) {
+        alert(e.message || 'Coupon not valid');
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const refresh = () => setItems(loadCart());
-
-  const changeQty = (key, delta) => {
-    const c = loadCart();
-    const item = c.find((x) => x.key === key);
-    if (!item) return refresh();
-    item.qty = Math.max(1, item.qty + delta);
-    localStorage.setItem(CART_KEY, JSON.stringify(c));
-    refresh();
+    }
   };
-
-  const removeItem = (key) => {
-    const c = loadCart().filter((x) => x.key !== key);
-    localStorage.setItem(CART_KEY, JSON.stringify(c));
-    refresh();
-  };
-
-  const detail = (x) => products.find((p) => String(p.id) === String(x.id));
-  const subtotal = items.reduce((s, x) => {
-    const p = detail(x);
-    return s + (p ? p.price * x.qty : 0);
-  }, 0);
 
   return (
     <main className="wrap">
@@ -63,7 +32,11 @@ export function CartPage() {
         <h1>YOUR BAG</h1>
       </section>
 
-      {items.length === 0 ? (
+      {cartLoading ? (
+        <div className="empty">
+          <div className="loading">Loading your bag...</div>
+        </div>
+      ) : cart.items.length === 0 ? (
         <div className="empty">
           <h2>Your bag is waiting.</h2>
           <p className="muted">Find something that feels like you.</p>
@@ -72,28 +45,137 @@ export function CartPage() {
       ) : (
         <div className="checkout-layout">
           <div id="cartItems">
-            {items.map((x) => {
-              const p = detail(x);
+            {/* Warnings section */}
+            {(unavailableItems.length > 0 || insufficientStock.length > 0) && (
+              <div style={{
+                background: 'rgba(255, 152, 0, 0.1)',
+                border: '1px solid #FF9800',
+                padding: '12px',
+                borderRadius: '8px',
+                marginBottom: '16px'
+              }}>
+                <strong>⚠️ Attention:</strong>
+                {unavailableItems.length > 0 && (
+                  <p style={{ margin: '4px 0 0', fontSize: '0.9rem' }}>
+                    {unavailableItems.length} product(s) in your bag are no longer available.
+                  </p>
+                )}
+                {insufficientStock.length > 0 && (
+                  <p style={{ margin: '4px 0 0', fontSize: '0.9rem' }}>
+                    Insufficient stock for {insufficientStock.length} item(s).
+                  </p>
+                )}
+              </div>
+            )}
+
+            {cart.items.map((item) => {
+              const p = detail(item);
+              const unavailable = unavailableItems.some(i => i.productId === item.productId);
+              const lowStock = insufficientStock.some(i => i.productId === item.productId && i.sku === item.sku);
+
               return (
-                <div className="cart-row" key={x.key}>
-                  {p && p.images?.[0] && <img src={p.images[0]} alt={p.name} />}
-                  <div>
-                    <h3>{p?.name || x.id}</h3>
-                    <p className="muted">{x.size || 'One size'}{x.color ? ' · ' + x.color : ''}</p>
-                    <button className="chip" onClick={() => changeQty(x.key, -1)}>−</button> {x.qty}{' '}
-                    <button className="chip" onClick={() => changeQty(x.key, 1)}>+</button>{' '}
-                    <button className="chip" onClick={() => removeItem(x.key)}>Remove</button>
+                <div
+                  className="cart-row"
+                  key={item.itemId}
+                  style={{ opacity: unavailable ? 0.5 : 1 }}
+                >
+                  {p && p.images?.[0] && <img src={resolveAssetUrl(p.images[0])} alt={p.name} />}
+                  <div style={{ flex: 1 }}>
+                    <h3 style={{ margin: 0 }}>{p?.name || item.productId}</h3>
+                    <p className="muted" style={{ margin: '4px 0 8px' }}>
+                      {item.size || 'One size'}{item.color ? ' · ' + item.color : ''}
+                    </p>
+
+                    {unavailable && (
+                      <span style={{
+                        background: 'rgba(244, 67, 54, 0.15)',
+                        color: '#f44336',
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        fontSize: '0.75rem',
+                        fontWeight: 600
+                      }}>
+                        No longer available
+                      </span>
+                    )}
+                    {lowStock && !unavailable && (
+                      <span style={{
+                        background: 'rgba(255, 152, 0, 0.15)',
+                        color: '#FF9800',
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        fontSize: '0.75rem',
+                        fontWeight: 600
+                      }}>
+                        Low stock
+                      </span>
+                    )}
                   </div>
-                  {p && <strong className="cart-price">{money(p.price * x.qty)}</strong>}
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button className="chip" onClick={() => changeQty(item.itemId, Math.max(1, item.quantity - 1))}>−</button>
+                    <span>{item.quantity}</span>
+                    <button className="chip" onClick={() => changeQty(item.itemId, item.quantity + 1)}>+</button>
+                    <button className="chip" onClick={() => removeFromCart(item.itemId)}>Remove</button>
+                  </div>
+
+                  {p && <strong className="cart-price">{money((p.price || 0) * item.quantity)}</strong>}
                 </div>
               );
             })}
           </div>
+
           <div id="cartSummary">
             <h3>Order summary</h3>
-            <p>Subtotal <strong style={{ float: 'right' }}>{money(subtotal)}</strong></p>
-            <p className="muted">Shipping calculated at checkout.</p>
-            <Link className="btn" to="/checkout" style={{ width: '100%', display: 'inline-block', textAlign: 'center' }}>
+            <div style={{ marginBottom: '16px' }}>
+              <p style={{ display: 'flex', justifyContent: 'space-between', margin: '8px 0' }}>
+                Subtotal <strong>{money(subtotal)}</strong>
+              </p>
+              {cart.discountPaise > 0 && (
+                <p style={{ display: 'flex', justifyContent: 'space-between', margin: '4px 0', color: '#4CAF50' }}>
+                  Discount <strong>-{money(cart.discountPaise / 100)}</strong>
+                </p>
+              )}
+              <p style={{ display: 'flex', justifyContent: 'space-between', margin: '12px 0', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,.12)', fontSize: '1.1rem', fontWeight: 600 }}>
+                Total <strong>{money(total)}</strong>
+              </p>
+              <p className="muted" style={{ fontSize: '0.8rem' }}>Shipping calculated at checkout.</p>
+            </div>
+
+            {cart.coupon ? (
+              <div style={{
+                background: 'rgba(76, 175, 80, 0.1)',
+                padding: '10px',
+                borderRadius: '6px',
+                marginBottom: '16px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}>
+                <span style={{ color: '#4CAF50', fontWeight: 600 }}>Coupon applied: {cart.coupon}</span>
+                <button
+                  className="btn small"
+                  style={{ background: 'rgba(255,255,255,.1)' }}
+                  onClick={() => applyCoupon('')}
+                >
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <button
+                className="btn ghost small"
+                onClick={handleApplyCoupon}
+                style={{ width: '100%', marginBottom: '16px' }}
+              >
+                Have a coupon code? Apply
+              </button>
+            )}
+
+            <Link
+              className="btn"
+              to={user ? '/checkout' : '/login?next=/checkout'}
+              style={{ width: '100%', display: 'inline-block', textAlign: 'center' }}
+            >
               Continue to checkout
             </Link>
           </div>

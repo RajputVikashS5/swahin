@@ -144,10 +144,9 @@ export default function Header() {
           <Bag mobile />
         </div>
         <Link className="brand" to="/" aria-label="SWAH.IN home">
-          <img src="assets/logo/swah-logo-white.png" alt="SWAH.IN" />
+          <img src="/assets/logo/swah-logo-white.png" alt="SWAH.IN" />
         </Link>
         <div className="nav-right">
-          <Link className="icon-btn wishlist-nav" to="/products?q=" aria-label="Wishlist" title="Wishlist">♡</Link>
           <Link className="icon-btn profile-nav" to={user ? '/profile' : '/login'} aria-label={user ? 'Profile' : 'Login'} title={user ? 'Profile' : 'Login / Profile'}>
             <span dangerouslySetInnerHTML={{ __html: profileIcon }} />
           </Link>
@@ -163,12 +162,11 @@ export default function Header() {
       <nav className={`drawer ${drawerOpen ? 'open' : ''}`}>
         <div className="drawer-top">
           <span className="brand">
-            <img src="assets/logo/swah-logo-white.png" alt="SWAH.IN" />
+            <img src="/assets/logo/swah-logo-white.png" alt="SWAH.IN" />
           </span>
           <button className="icon-btn" aria-label="Close menu" onClick={() => toggleMenu(false)}>×</button>
         </div>
         <Link to="/products" onClick={() => toggleMenu(false)}>Shop all</Link>
-        <Link to="/wishlist" onClick={() => toggleMenu(false)}>Wishlist ♡</Link>
         <CategoryTree gender="Men" data={settings.catalog} />
         <CategoryTree gender="Women" data={settings.catalog} />
         <div className="drawer-help">

@@ -1,6 +1,7 @@
 const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const User = require('../models/User');
+const { enqueueOutboxEvent } = require('../utils/outboxEvent');
 
 function parseAdminEmails() {
   return (process.env.ADMIN_GOOGLE_EMAILS || '')
@@ -23,6 +24,15 @@ async function verifyGoogleUser(accessToken, refreshToken, profile, done) {
         avatar: (profile.photos && profile.photos[0] && profile.photos[0].value) || '',
         isAdmin,
       });
+
+      // New account: queue the welcome email (never blocks sign-in)
+      if (email) {
+        await enqueueOutboxEvent('user.registered', `user.registered:${user.id}`, {
+          userId: user.id,
+          email,
+          name: user.name || ''
+        });
+      }
     } else {
       // Re-check admin status so changes to the allowlist apply on next login.
       user.isAdmin = isAdmin;

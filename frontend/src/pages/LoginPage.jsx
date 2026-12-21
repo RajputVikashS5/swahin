@@ -32,13 +32,15 @@ export default function LoginPage() {
   const handleGoogleLogin = async () => {
     localStorage.setItem('swah_remember_me', rememberMe ? 'true' : 'false');
     const next = new URLSearchParams(window.location.search).get('next') || '/products';
-    window.location.href = `/api/auth/google?next=${encodeURIComponent(next)}&rememberMe=${rememberMe}`;
+    const returnOrigin = encodeURIComponent(window.location.origin);
+    window.location.href = `/api/auth/google?next=${encodeURIComponent(next)}&rememberMe=${rememberMe}&returnOrigin=${returnOrigin}`;
   };
 
   const handleGoogleDevLogin = async () => {
     localStorage.setItem('swah_remember_me', rememberMe ? 'true' : 'false');
     const next = new URLSearchParams(window.location.search).get('next') || '/products';
-    window.location.href = `/api/auth/google-dev?next=${encodeURIComponent(next)}&rememberMe=${rememberMe}`;
+    const returnOrigin = encodeURIComponent(window.location.origin);
+    window.location.href = `/api/auth/google-dev?next=${encodeURIComponent(next)}&rememberMe=${rememberMe}&returnOrigin=${returnOrigin}`;
   };
 
   const handleGuestContinue = () => {

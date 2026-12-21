@@ -21,8 +21,15 @@ console.log('Session Configuration Loaded:', {
  * Applies different timeout rules for customers vs admins
  */
 async function checkSessionTimeout(req, res, next) {
-  // Skip if user is not authenticated
+  // Skip if user is not authenticated or request is for static assets
   if (!req.user) return next();
+  if (/^\/(uploads|assets|css|js)\b/.test(req.path)) return next();
+
+  const clearExpiredSession = (userId, clearRememberMe = false) => {
+    const update = { lastActivity: null, sessionStarted: null };
+    if (clearRememberMe) update.rememberMe = false;
+    User.findByIdAndUpdate(userId, update).catch(err => console.error('Update error:', err));
+  };
 
   try {
     const user = await User.findById(req.user.id);
@@ -31,10 +38,7 @@ async function checkSessionTimeout(req, res, next) {
     if (!user) {
       return req.logout((err) => {
         if (err) console.error('Logout error:', err);
-        return res.status(401).json({
-          error: 'Session expired: User account not found',
-          requireLogin: true
-        });
+        return next();
       });
     }
 
@@ -55,39 +59,20 @@ async function checkSessionTimeout(req, res, next) {
       // Check 1: Admin max session duration (8 hours)
       if (sessionDuration > SESSION_CONFIG.ADMIN_MAX_SESSION) {
         console.warn(`⏱️ [ADMIN_MAX_SESSION] Admin ${user.email} session expired after ${Math.floor(sessionDuration / 3600000)} hours`);
-
-        await User.findByIdAndUpdate(user.id, {
-          lastActivity: null,
-          sessionStarted: null
-        }).catch(err => console.error('Update error:', err));
-
+        clearExpiredSession(user.id);
         return req.logout((err) => {
           if (err) console.error('Logout error:', err);
-          return res.status(401).json({
-            error: 'Admin session expired after 8 hours. Please sign in again for security.',
-            requireLogin: true,
-            reason: 'max_session_duration'
-          });
+          return next();
         });
       }
 
       // Check 2: Admin inactivity timeout (15 minutes)
       if (timeSinceActivity > SESSION_CONFIG.ADMIN_INACTIVITY) {
         console.warn(`⏱️ [ADMIN_INACTIVITY] Admin ${user.email} session timed out after ${Math.floor(timeSinceActivity / 60000)} minutes of inactivity`);
-
-        await User.findByIdAndUpdate(user.id, {
-          lastActivity: null,
-          sessionStarted: null
-        }).catch(err => console.error('Update error:', err));
-
+        clearExpiredSession(user.id);
         return req.logout((err) => {
           if (err) console.error('Logout error:', err);
-          return res.status(401).json({
-            error: 'Admin session timed out due to inactivity. Please sign in again.',
-            requireLogin: true,
-            reason: 'inactivity_timeout',
-            inactiveFor: Math.floor(timeSinceActivity / 60000)
-          });
+          return next();
         });
       }
     }
@@ -98,20 +83,10 @@ async function checkSessionTimeout(req, res, next) {
         // Check: Customer inactivity timeout (60 minutes)
         if (timeSinceActivity > SESSION_CONFIG.CUSTOMER_INACTIVITY) {
           console.warn(`⏱️ [CUSTOMER_INACTIVITY] Customer ${user.email} session timed out after ${Math.floor(timeSinceActivity / 60000)} minutes of inactivity`);
-
-          await User.findByIdAndUpdate(user.id, {
-            lastActivity: null,
-            sessionStarted: null
-          }).catch(err => console.error('Update error:', err));
-
+          clearExpiredSession(user.id);
           return req.logout((err) => {
             if (err) console.error('Logout error:', err);
-            return res.status(401).json({
-              error: 'Your session has expired due to inactivity. Please sign in again.',
-              requireLogin: true,
-              reason: 'inactivity_timeout',
-              inactiveFor: Math.floor(timeSinceActivity / 60000)
-            });
+            return next();
           });
         }
       } else {
@@ -121,20 +96,10 @@ async function checkSessionTimeout(req, res, next) {
 
         if (timeSinceSessionStart > SESSION_CONFIG.REMEMBER_ME_DURATION) {
           console.warn(`⏱️ [REMEMBER_ME_EXPIRED] Remember me session expired for ${user.email} after ${Math.floor(timeSinceSessionStart / (24 * 3600000))} days`);
-
-          await User.findByIdAndUpdate(user.id, {
-            lastActivity: null,
-            sessionStarted: null,
-            rememberMe: false
-          }).catch(err => console.error('Update error:', err));
-
+          clearExpiredSession(user.id, true);
           return req.logout((err) => {
             if (err) console.error('Logout error:', err);
-            return res.status(401).json({
-              error: 'Your remember me session has expired. Please sign in again.',
-              requireLogin: true,
-              reason: 'remember_me_expired'
-            });
+            return next();
           });
         }
       }
@@ -151,7 +116,9 @@ async function checkSessionTimeout(req, res, next) {
     next();
   } catch (error) {
     console.error('⚠️ Session timeout check error:', error.message);
-    // Don't block on error, let the request continue
+    if (req.path.startsWith('/api/admin')) {
+      return res.status(503).json({ error: 'Session verification temporarily unavailable.' });
+    }
     next();
   }
 }
@@ -178,7 +145,7 @@ function requireAdmin(req, res, next) {
     console.warn(`⚠️ [UNAUTHORIZED_ADMIN_ACCESS] User ${req.user.email} attempted admin access without permission`);
   }
 
-  return res.status(401).json({
+  return res.status(req.user ? 403 : 401).json({
     error: req.user
       ? 'Your Google account is not authorized for admin access.'
       : 'Admin sign-in required. Use an authorized Google account.',

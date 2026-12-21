@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { money, escapeHTML } from '../utils/index';
+import { money, escapeHTML, resolveAssetUrl } from '../utils/index';
 
 export default function IndexPage() {
   const [products, setProducts] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [showHomeReviews, setShowHomeReviews] = useState(true);
+  const [heroSettings, setHeroSettings] = useState({});
   const newDropsRef = useRef(null);
   const bestSellersRef = useRef(null);
 
@@ -20,6 +22,11 @@ export default function IndexPage() {
         if (sfRes.ok) {
           const sf = await sfRes.json();
           setReviews(sf.reviews || []);
+          if (sf.settings) {
+            setHeroSettings(sf.settings);
+            // Admin can hide the section from the admin panel (StoreSettings)
+            if (sf.settings.showHomeReviews === false) setShowHomeReviews(false);
+          }
         }
       } catch {
         console.warn('Storefront unavailable; showing empty grid.');
@@ -47,7 +54,7 @@ export default function IndexPage() {
 
   const ProductCard = ({ p }) => {
     const images = (Array.isArray(p.images) ? p.images : []).filter(Boolean);
-    const src = images[0] || 'assets/banners/hero-banner.jpg';
+    const src = resolveAssetUrl(images[0]) || '/assets/banners/hero-banner.jpg';
     return (
       <article className="product-card">
         <div className="product-image">
@@ -70,17 +77,31 @@ export default function IndexPage() {
   return (
     <main>
       {/* ── Hero ───────────────────────────────────────────────────── */}
-      <section className="hero">
-        <div className="hero-content">
-          <span className="eyebrow">The new streetwear edit</span>
-          <h1>WEAR YOUR <span style={{ color: '#B6FF00' }}>IDENTITY.</span></h1>
-          <p>Redefine your style. Discover the latest drops.</p>
-          <div className="actions">
-            <a className="btn" href="/products">Shop now ↗</a>
-            <a className="btn ghost" href="/categories">Explore collection</a>
-          </div>
-        </div>
-      </section>
+      {(() => {
+        const heroImgUrl = heroSettings.heroImage ? resolveAssetUrl(heroSettings.heroImage) : '';
+        const heroStyle = heroImgUrl
+          ? { backgroundImage: `linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.45) 55%, rgba(0,0,0,.22) 100%), url("${heroImgUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
+          : undefined;
+        return (
+          <section className="hero" style={heroStyle}>
+            <div className="hero-content">
+              <span className="eyebrow">{heroSettings.heroEyebrow || 'The new streetwear edit'}</span>
+              <h1>
+                {heroSettings.heroTitle ? (
+                  heroSettings.heroTitle
+                ) : (
+                  <>WEAR YOUR <span style={{ color: '#B6FF00' }}>IDENTITY.</span></>
+                )}
+              </h1>
+              <p>{heroSettings.heroDescription || 'Redefine your style. Discover the latest drops.'}</p>
+              <div className="actions">
+                <a className="btn" href="/products">Shop now ↗</a>
+                <a className="btn ghost" href="/categories">Explore collection</a>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* ── New Drops ──────────────────────────────────────────────── */}
       <section className="section wrap">
@@ -114,20 +135,48 @@ export default function IndexPage() {
         </div>
       </section>
 
-      {/* ── Reviews ────────────────────────────────────────────────── */}
-      {reviews.length > 0 && (
+      {/* ── Reviews & Feedback ─────────────────────────────────────── */}
+      {showHomeReviews && reviews.length > 0 && (
         <section className="section wrap" id="customerReviews">
           <div className="section-head">
-            <span className="eyebrow">Real words, real people</span>
-            <h2>THE COMMUNITY</h2>
+            <div>
+              <span className="eyebrow">Real words, real people</span>
+              <h2>REVIEWS &amp; FEEDBACK</h2>
+            </div>
+            <a className="nav-link" href="/products">Shop the collection ↗</a>
           </div>
           <div className="review-grid">
-            {reviews.map((r, i) => (
-              <article key={i} className="review-card">
-                <div className="review-stars">{'★'.repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)))}</div>
-                <h3>{escapeHTML(r.title || 'Customer review')}</h3>
-                <p>{escapeHTML(r.body || '')}</p>
-                <small>{escapeHTML(r.name || 'SWAH customer')}</small>
+            {reviews.map((r) => (
+              <article key={r.reviewId || r.id} className="review-card">
+                {(r.productImage || r.productName) && (
+                  <a
+                    href={r.productId ? `products/${r.productId}` : '#'}
+                    className="review-card-product"
+                    style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '12px', textDecoration: 'none', color: 'inherit' }}
+                  >
+                    {r.productImage ? (
+                      <img
+                        src={resolveAssetUrl(r.productImage)}
+                        alt={escapeHTML(r.productName || 'Product')}
+                        style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '4px' }}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div style={{ width: '48px', height: '48px', borderRadius: '4px', background: 'rgba(0,0,0,.08)' }} />
+                    )}
+                    <strong style={{ fontSize: '0.85rem' }}>{escapeHTML(r.productName || 'SWAH product')}</strong>
+                  </a>
+                )}
+                <div className="review-stars" style={{ color: '#b6ff00', letterSpacing: '2px' }}>
+                  {'★'.repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)))}
+                  {'☆'.repeat(Math.max(0, 5 - Math.max(1, Math.min(5, Number(r.rating) || 5))))}
+                </div>
+                {r.title && <h3 style={{ margin: '8px 0 4px' }}>{escapeHTML(r.title)}</h3>}
+                <p>{escapeHTML(r.content || r.body || '')}</p>
+                <small>
+                  {escapeHTML(r.customerName || r.name || 'SWAH customer')}
+                  {r.verifiedPurchase ? ' · ✓ Verified purchase' : ''}
+                </small>
               </article>
             ))}
           </div>

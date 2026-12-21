@@ -16,6 +16,9 @@ const userSchema = new mongoose.Schema(
     // Admin access is granted only to Google accounts whose email is on the allowlist in .env.
     isAdmin: { type: Boolean, default: false },
 
+    // Role-based access control
+    role: { type: mongoose.Schema.Types.ObjectId, ref: 'Role', default: null },
+
     // Session management and security tracking
     lastActivity: { type: Date, default: Date.now },
     sessionStarted: { type: Date, default: Date.now },
@@ -35,5 +38,8 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Index for role-based queries
+userSchema.index({ role: 1 });
 
 module.exports = mongoose.model('User', userSchema);

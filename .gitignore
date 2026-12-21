@@ -3,9 +3,16 @@ node_modules/
 backend/node_modules/
 frontend/node_modules/
 
-# Secrets
+# Secrets — any environment file that can hold real credentials is ignored.
+# Only the placeholder `.env.example` files are tracked.
 .env
+.env.*
+!.env.example
+!.env.*.example
 backend/.env
+backend/.env.*
+!backend/.env.example
+!backend/.env.*.example
 
 # Runtime-generated Razorpay pending-payment queue (recreated on demand)
 backend/data/payment-pending.json
@@ -13,3 +20,11 @@ backend/data/payment-pending.json
 # Uploaded images (admin-uploaded; keep the folder, ignore its contents)
 backend/uploads/*
 !backend/uploads/.gitkeep
+
+# Generated build output — rebuild before deploying (see MIGRATION_GUIDE.md)
+frontend/dist/
+backend/dist/
+
+# Local logs & scratch artifacts
+*.log
+backend/data/backups/

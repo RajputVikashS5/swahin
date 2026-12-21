@@ -264,10 +264,10 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .carousel-prev{left:9px}.carousel-next{right:9px}
 .product-image-carousel:hover .carousel-arrow,.product-image-carousel:focus-within .carousel-arrow,.detail-gallery-wrap:hover .carousel-arrow,.detail-gallery-wrap:focus-within .carousel-arrow{opacity:1}
 .carousel-arrow:hover{background:var(--neon);border-color:var(--neon);color:#080808}
-.detail-gallery-wrap{position:relative;min-width:0}
-.gallery-main.swah-carousel-viewport{position:relative;touch-action:pan-y}
+.detail-gallery-wrap{position:relative;min-width:0;max-width:480px;width:100%;margin:0 auto}
+.gallery-main.swah-carousel-viewport{position:relative;width:100%;height:min(62vh,500px);max-height:500px;touch-action:pan-y;border-radius:16px;overflow:hidden;background:#0a0a0a}
 .gallery-main .swah-carousel-track{position:absolute;inset:0}
-.gallery-main .swah-carousel-slide img{object-fit:contain}
+.gallery-main .swah-carousel-slide img{object-fit:contain;padding:8px}
 .gallery-counter{position:absolute;z-index:5;right:13px;bottom:13px;padding:6px 10px;border-radius:20px;background:rgba(0,0,0,.62);color:#fff;font-size:.72rem;backdrop-filter:blur(10px)}
 .detail-gallery-wrap .thumbs button{opacity:.65;transition:opacity .2s,border-color .2s,transform .2s}
 .detail-gallery-wrap .thumbs button.active{opacity:1;border-color:var(--neon);transform:translateY(-2px)}
@@ -275,6 +275,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 @media(max-width:700px){
   .product-image-carousel .carousel-arrow{width:30px;height:30px;font-size:21px;opacity:.92}
   .product-carousel-dots{bottom:9px}
+  .gallery-main.swah-carousel-viewport{height:min(56vh,380px);max-height:380px}
   .gallery-main .carousel-arrow{opacity:.94;width:36px;height:36px}
 }
 @media(prefers-reduced-motion:reduce){.swah-carousel-track,.product-carousel-dots button,.carousel-arrow{transition:none!important}}

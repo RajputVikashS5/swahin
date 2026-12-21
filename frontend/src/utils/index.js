@@ -18,9 +18,17 @@ export function escapeHTML(s) {
   }[c]));
 }
 
-// cart stored in localStorage (same as old static site)
+// Normalize relative asset paths (e.g. "assets/products/foo.jpg") to root-relative
+// ("/assets/products/foo.jpg") so images work on nested routes like /products/:id.
+export function resolveAssetUrl(src) {
+  const s = String(src || '').trim();
+  if (!s) return '';
+  if (/^(https?:|data:|blob:|\/\/|\/)/i.test(s)) return s;
+  return `/${s.replace(/^\.?\//, '')}`;
+}
+
+// cart stored in localStorage (legacy fallback helpers)
 export const CART_KEY = 'swah_cart';
-export const WISHLIST_KEY = 'swah_wishlist';
 
 export function cart() {
   try {
@@ -33,19 +41,6 @@ export function cart() {
 
 export function setCart(items) {
   localStorage.setItem(CART_KEY, JSON.stringify(items));
-}
-
-export function wishlist() {
-  try {
-    const v = JSON.parse(localStorage.getItem(WISHLIST_KEY) ?? '[]');
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
-}
-
-export function setWishlist(items) {
-  localStorage.setItem(WISHLIST_KEY, JSON.stringify(items));
 }
 
 // Toast helper

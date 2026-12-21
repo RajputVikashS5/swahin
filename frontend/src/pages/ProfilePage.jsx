@@ -126,7 +126,6 @@ export default function ProfilePage() {
     try {
       await api('/api/user/account', { method: 'DELETE' });
       localStorage.removeItem('swah_cart');
-      localStorage.removeItem('swah_wishlist');
       localStorage.removeItem('swah_remember_me');
       setUser(null);
       navigate('/login');
@@ -146,7 +145,7 @@ export default function ProfilePage() {
           <h1>PROFILE.</h1>
         </section>
         <p className="muted">You are browsing as a guest.</p>
-        <a className="btn" href="/api/auth/google?next=profile">Sign in with Google</a>
+        <a className="btn" href={`/api/auth/google?next=/profile&returnOrigin=${encodeURIComponent(window.location.origin)}`}>Sign in with Google</a>
         <p className="muted" style={{ marginTop: '14px' }}>
           <Link to="/">Continue shopping →</Link>
         </p>

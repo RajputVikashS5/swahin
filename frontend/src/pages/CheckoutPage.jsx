@@ -5,17 +5,10 @@ import { useStore } from '../context/StoreContext';
 
 export function CheckoutPage() {
   const navigate = useNavigate();
-  const { user, cart, clearCart, products } = useStore();
+  const { user, loading: authLoading, cart, clearCart, products, cartLoading } = useStore();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [orderSummary, setOrderSummary] = useState({
-    items: [],
-    subtotal: 0,
-    shipping: 0,
-    discount: 0,
-    total: 0
-  });
 
   const [formData, setFormData] = useState({
     name: '',
@@ -29,15 +22,14 @@ export function CheckoutPage() {
     paymentMethod: 'COD'
   });
 
-  const [couponApplied, setCouponApplied] = useState(null);
   const [shippingQuote, setShippingQuote] = useState(null);
 
-  // Redirect to login if not authenticated
+  // Redirect to login if not authenticated (wait for auth check to finish first)
   useEffect(() => {
-    if (!user) {
+    if (!authLoading && !user) {
       navigate('/login?next=/checkout');
     }
-  }, [user, navigate]);
+  }, [authLoading, user, navigate]);
 
   // Prefill form with user data
   useEffect(() => {
@@ -55,33 +47,6 @@ export function CheckoutPage() {
     }
   }, [user]);
 
-  // Calculate order summary
-  useEffect(() => {
-    const items = cart.map(item => {
-      const product = products.find(p => p.id === item.id);
-      return {
-        key: item.key,
-        id: item.id,
-        name: product?.name || 'Unknown',
-        price: product?.price || 0,
-        qty: item.qty,
-        size: item.size,
-        color: item.color
-      };
-    });
-
-    const subtotal = items.reduce((sum, item) => sum + (item.price * item.qty), 0);
-
-    setOrderSummary(prev => ({
-      ...prev,
-      items,
-      subtotal,
-      discount: couponApplied?.discount || 0,
-      shipping: shippingQuote?.charge || 99,
-      total: Math.max(0, subtotal + (shippingQuote?.charge || 99) - (couponApplied?.discount || 0))
-    }));
-  }, [cart, products, couponApplied, shippingQuote]);
-
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -96,35 +61,12 @@ export function CheckoutPage() {
       try {
         const quote = await api('/api/shipping/quote', {
           method: 'POST',
-          body: JSON.stringify({ pin: value, subtotal: orderSummary.subtotal })
+          body: JSON.stringify({ pin: value, subtotal: cart.subtotalPaise / 100 })
         });
         setShippingQuote(quote);
       } catch (err) {
         console.error('Shipping quote failed:', err);
       }
-    }
-  };
-
-  const handleApplyCoupon = async (e) => {
-    e.preventDefault();
-    if (!formData.coupon.trim()) {
-      setCouponApplied(null);
-      return;
-    }
-
-    try {
-      const result = await api('/api/coupon/validate', {
-        method: 'POST',
-        body: JSON.stringify({
-          code: formData.coupon,
-          subtotal: orderSummary.subtotal
-        })
-      });
-      setCouponApplied(result);
-      setError('');
-    } catch (err) {
-      setError(err.message || 'Coupon not valid');
-      setCouponApplied(null);
     }
   };
 
@@ -135,7 +77,7 @@ export function CheckoutPage() {
     if (!formData.city.trim()) return 'City is required';
     if (!formData.state.trim()) return 'State is required';
     if (!/^\d{6}$/.test(formData.pin)) return 'Valid 6-digit PIN code required';
-    if (cart.length === 0) return 'Your cart is empty';
+    if (!cart.items || cart.items.length === 0) return 'Your cart is empty';
     return null;
   };
 
@@ -152,41 +94,132 @@ export function CheckoutPage() {
     setError('');
 
     try {
-      const orderData = {
-        items: orderSummary.items,
-        customer: {
-          name: formData.name,
-          email: formData.email,
-          phone: formData.phone,
-          address: formData.address,
-          city: formData.city,
-          state: formData.state,
-          pin: formData.pin
-        },
-        coupon: couponApplied?.code || '',
-        paymentMethod: formData.paymentMethod
+      const addressPayload = {
+        name: formData.name,
+        phone: formData.phone,
+        line1: formData.address,
+        city: formData.city,
+        state: formData.state,
+        pin: formData.pin,
+        country: 'IN'
       };
 
-      const result = await api('/api/orders', {
+      // 1. Create checkout session (validates cart + reserves inventory atomically)
+      const sessionRes = await api('/api/checkout/session', {
         method: 'POST',
-        body: JSON.stringify(orderData)
+        body: JSON.stringify({
+          address: addressPayload,
+          coupon: cart.coupon || formData.coupon || '',
+          paymentMethod: formData.paymentMethod
+        })
       });
 
-      // Clear cart and redirect to success
-      clearCart();
-      localStorage.setItem('swah_last_order', JSON.stringify(result));
-      navigate('/order-success');
+      if (!sessionRes.ok || !sessionRes.internalId) {
+        throw new Error('Could not create checkout session');
+      }
+
+      const sessionId = sessionRes.internalId;
+
+      if (formData.paymentMethod === 'COD') {
+        // 2. Confirm COD order
+        const confirmRes = await api(`/api/checkout/session/${sessionId}/confirm`, {
+          method: 'POST'
+        });
+
+        if (!confirmRes.ok) {
+          throw new Error('Could not confirm order');
+        }
+
+        clearCart();
+        localStorage.setItem('swah_last_order', JSON.stringify({
+          orderId: confirmRes.orderId,
+          total: confirmRes.total,
+          paymentStatus: confirmRes.paymentStatus
+        }));
+        navigate('/order-success');
+      } else {
+        // Razorpay payment flow
+        const paymentRes = await api(`/api/checkout/session/${sessionId}/payment`, {
+          method: 'POST'
+        });
+
+        if (!paymentRes.ok || !paymentRes.razorpayOrderId) {
+          throw new Error('Could not initiate payment');
+        }
+
+        // If Razorpay script is loaded, open Razorpay modal
+        if (window.Razorpay) {
+          const rzpOptions = {
+            key: paymentRes.keyId,
+            amount: paymentRes.amount,
+            currency: paymentRes.currency,
+            name: 'SWAH.IN',
+            description: 'Order Payment',
+            order_id: paymentRes.razorpayOrderId,
+            handler: async (response) => {
+              try {
+                const verifyRes = await api(`/api/checkout/session/${sessionId}/verify-payment`, {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature
+                  })
+                });
+
+                if (verifyRes.ok) {
+                  clearCart();
+                  localStorage.setItem('swah_last_order', JSON.stringify({
+                    orderId: verifyRes.orderId,
+                    total: verifyRes.total,
+                    paymentStatus: verifyRes.paymentStatus
+                  }));
+                  navigate('/order-success');
+                } else {
+                  setError('Payment verification failed. Please contact support.');
+                }
+              } catch (err) {
+                setError(err.message || 'Payment verification failed');
+              }
+            },
+            prefill: {
+              name: formData.name,
+              email: formData.email,
+              contact: formData.phone
+            },
+            theme: { color: '#b6ff00' }
+          };
+          const rzp = new window.Razorpay(rzpOptions);
+          rzp.on('payment.failed', async (failureResponse) => {
+            setError('Payment failed. You have not been charged for this attempt. You can try again.');
+            try {
+              await api(`/api/checkout/session/${sessionId}/payment-failed`, {
+                method: 'POST',
+                body: JSON.stringify({
+                  errorDescription: failureResponse?.error?.description || 'Payment failed'
+                })
+              });
+            } catch (_) { /* reporting is best-effort */ }
+          });
+          rzp.open();
+        } else {
+          // Fallback if Razorpay SDK not loaded
+          alert('Razorpay SDK not loaded. Please ensure you are online.');
+        }
+      }
     } catch (err) {
-      setError(err.message || 'Failed to place order. Please try again.');
+      setError(err.message || 'Failed to process checkout. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  if (!user) return null; // Redirecting
+  if (authLoading || cartLoading) {
+    return <div className="loading">Loading checkout...</div>;
+  }
 
-  // Show empty cart message
-  if (cart.length === 0) {
+  if (!user) return null;
+
+  if (!cart.items || cart.items.length === 0) {
     return (
       <main className="wrap">
         <section className="page-top">
@@ -200,6 +233,11 @@ export function CheckoutPage() {
       </main>
     );
   }
+
+  const subtotal = cart.subtotalPaise / 100;
+  const discount = cart.discountPaise / 100;
+  const shipping = shippingQuote?.charge || 0;
+  const total = Math.max(0, subtotal - discount + shipping);
 
   return (
     <main className="wrap">
@@ -227,80 +265,37 @@ export function CheckoutPage() {
           <h2>Delivery details</h2>
           <label>
             Full name
-            <input
-              name="name"
-              value={formData.name}
-              onChange={handleInputChange}
-              required
-            />
+            <input name="name" value={formData.name} onChange={handleInputChange} required />
           </label>
 
           <label>
             Email
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              readOnly
-            />
+            <input type="email" name="email" value={formData.email} onChange={handleInputChange} readOnly />
           </label>
 
           <label>
             Phone
-            <input
-              type="tel"
-              name="phone"
-              value={formData.phone}
-              onChange={handleInputChange}
-              required
-              pattern="[0-9+ -]{10,15}"
-              placeholder="Enter 10+ digit phone number"
-            />
+            <input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} required placeholder="Enter 10+ digit phone number" />
           </label>
 
           <label>
             Address
-            <input
-              name="address"
-              value={formData.address}
-              onChange={handleInputChange}
-              required
-            />
+            <input name="address" value={formData.address} onChange={handleInputChange} required />
           </label>
 
           <label>
             City
-            <input
-              name="city"
-              value={formData.city}
-              onChange={handleInputChange}
-              required
-            />
+            <input name="city" value={formData.city} onChange={handleInputChange} required />
           </label>
 
           <label>
             State
-            <input
-              name="state"
-              value={formData.state}
-              onChange={handleInputChange}
-              required
-            />
+            <input name="state" value={formData.state} onChange={handleInputChange} required />
           </label>
 
           <label>
             PIN code
-            <input
-              name="pin"
-              value={formData.pin}
-              onChange={handlePinChange}
-              required
-              inputMode="numeric"
-              maxLength="6"
-              pattern="[0-9]{6}"
-              placeholder="6-digit PIN code"
-            />
+            <input name="pin" value={formData.pin} onChange={handlePinChange} required inputMode="numeric" maxLength="6" placeholder="6-digit PIN code" />
           </label>
 
           {shippingQuote && (
@@ -309,95 +304,67 @@ export function CheckoutPage() {
             </p>
           )}
 
-          <h3 style={{ marginTop: '24px' }}>Coupon code</h3>
-          <div className="search-box">
-            <input
-              name="coupon"
-              value={formData.coupon}
-              onChange={handleInputChange}
-              placeholder="Enter coupon code"
-            />
-            <button className="btn small" type="button" onClick={handleApplyCoupon}>
-              Apply
-            </button>
-          </div>
-          {couponApplied && (
-            <p className="muted" style={{ fontSize: '0.9rem', color: '#4CAF50' }}>
-              ✓ Coupon applied: {money(couponApplied.discount)} discount
-            </p>
-          )}
-
           <h3 style={{ marginTop: '24px' }}>Payment</h3>
-          <label className="payment-choice">
-            <input
-              type="radio"
-              name="paymentMethod"
-              value="COD"
-              checked={formData.paymentMethod === 'COD'}
-              onChange={handleInputChange}
-            />
+          <label className="payment-choice" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+            <input type="radio" name="paymentMethod" value="COD" checked={formData.paymentMethod === 'COD'} onChange={handleInputChange} />
             Cash on delivery (pay when you receive)
           </label>
-          <p className="muted">Your order will be pending until confirmed by our team.</p>
+          <label className="payment-choice" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+            <input type="radio" name="paymentMethod" value="Razorpay" checked={formData.paymentMethod === 'Razorpay'} onChange={handleInputChange} />
+            Online payment (Razorpay — UPI, Cards, NetBanking)
+          </label>
 
           <button
             className="btn"
             type="submit"
-            disabled={loading || cart.length === 0}
-            style={{ opacity: loading ? 0.6 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}
+            disabled={loading}
+            style={{ opacity: loading ? 0.6 : 1, cursor: loading ? 'not-allowed' : 'pointer', width: '100%' }}
           >
-            {loading ? 'Placing order...' : 'Place order'}
+            {loading ? 'Processing...' : (formData.paymentMethod === 'COD' ? 'Place order (COD)' : 'Proceed to pay')}
           </button>
         </form>
 
         <aside className="summary">
           <h3>Order summary</h3>
-
-          {orderSummary.items.length > 0 ? (
-            <>
-              {orderSummary.items.map(item => (
-                <div key={item.key} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,.12)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
-                    <span>{item.name} × {item.qty}</span>
-                    <strong>{money(item.price * item.qty)}</strong>
-                  </div>
-                  {(item.size || item.color) && (
-                    <small className="muted" style={{ fontSize: '0.8rem' }}>
-                      {item.size && `Size: ${item.size}`}{item.size && item.color && ' · '}{item.color && `Color: ${item.color}`}
-                    </small>
-                  )}
+          {cart.items.map(item => {
+            const p = products.find(prod => String(prod.id) === String(item.productId));
+            return (
+              <div key={item.itemId} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
+                  <span>{p?.name || item.productId} × {item.quantity}</span>
+                  <strong>{money((p?.price || 0) * item.quantity)}</strong>
                 </div>
-              ))}
-
-              <div style={{ marginTop: '15px', paddingTop: '15px', borderTop: '2px solid rgba(255,255,255,.12)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem' }}>
-                  <span>Subtotal</span>
-                  <span>{money(orderSummary.subtotal)}</span>
-                </div>
-
-                {shippingQuote && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem' }}>
-                    <span>Shipping</span>
-                    <span>{money(shippingQuote.charge)}</span>
-                  </div>
+                {(item.size || item.color) && (
+                  <small className="muted" style={{ fontSize: '0.8rem' }}>
+                    {item.size && `Size: ${item.size}`}{item.size && item.color && ' · '}{item.color && `Color: ${item.color}`}
+                  </small>
                 )}
-
-                {couponApplied && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem', color: '#4CAF50' }}>
-                    <span>Discount</span>
-                    <span>-{money(couponApplied.discount)}</span>
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,.12)', fontSize: '1.1rem', fontWeight: 'bold' }}>
-                  <span>Total</span>
-                  <span>{money(orderSummary.total)}</span>
-                </div>
               </div>
-            </>
-          ) : (
-            <p className="muted">Your cart is empty</p>
-          )}
+            );
+          })}
+
+          <div style={{ marginTop: '15px', paddingTop: '15px', borderTop: '2px solid rgba(255,255,255,.12)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem' }}>
+              <span>Subtotal</span>
+              <span>{money(subtotal)}</span>
+            </div>
+            {shippingQuote && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem' }}>
+                <span>Shipping</span>
+                <span>{money(shippingQuote.charge)}</span>
+              </div>
+            )}
+            {discount > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem', color: '#4CAF50' }}>
+                <span>Discount</span>
+                <span>-{money(discount)}</span>
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,.12)', fontSize: '1.1rem', fontWeight: 'bold' }}>
+              <span>Total</span>
+              <span>{money(total)}</span>
+            </div>
+          </div>
         </aside>
       </div>
     </main>

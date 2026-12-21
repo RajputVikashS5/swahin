@@ -14,8 +14,9 @@ import {
   ComplaintsPage, HelpPage, AboutPage, AboutSwahPage,
   TermsPage, PrivacyPolicyPage, ShippingPolicyPage,
   AccessoriesPage, LighterCasesPage, CategoriesPage,
-  CategoryPage, SubcategoriesPage, AdminPage
+  CategoryPage, SubcategoriesPage
 } from './pages/StaticPages.jsx';
+import AdminPage from './pages/Admin.jsx';
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="terms" element={<TermsPage />} />
           <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="shipping-policy" element={<ShippingPolicyPage />} />
+          <Route path="return-refund" element={<ShippingPolicyPage />} />
           <Route path="accessories" element={<AccessoriesPage />} />
           <Route path="lighter-cases" element={<LighterCasesPage />} />
           <Route path="categories" element={<CategoriesPage />} />

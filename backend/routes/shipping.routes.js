@@ -1,24 +1,88 @@
 const express = require('express');
-const { read } = require('../utils/catalog');
+const mongoose = require('mongoose');
+const StoreSettings = require('../models/StoreSettings');
+const ShippingRule = require('../models/ShippingRule');
+const Coupon = require('../models/Coupon');
 
 const router = express.Router();
+const dbReady = () => mongoose.connection.readyState === 1;
 
-// ---- Shipping & coupons (file-based config) ----
-router.post('/api/shipping/quote', (req, res) => {
-  const pin = String(req.body.pin || '').trim(), subtotal = Number(req.body.subtotal || 0);
-  if (!/^\d{6}$/.test(pin)) return res.status(400).json({ error: 'Enter a valid 6-digit PIN code' });
-  const s = read('settings.json', {});
-  if (subtotal >= Number(s.freeShippingAbove || Infinity)) return res.json({ charge: 0, label: 'Free shipping' });
-  const rule = (s.shippingRules || []).find(r => r.prefix && pin.startsWith(r.prefix)) || (s.shippingRules || []).find(r => !r.prefix);
-  res.json({ charge: Number(rule?.charge ?? 99), label: rule?.label || 'Standard shipping' });
-});
+/**
+ * POST /api/shipping/quote
+ * Get shipping quote for a PIN code
+ * Validates PIN code format, delivery serviceability, free shipping threshold,
+ * COD eligibility, and shipping charge calculation.
+ */
+router.post('/api/shipping/quote', async (req, res) => {
+  const pin = String(req.body.pin || '').trim();
+  const subtotal = Number(req.body.subtotal || 0);
+  const paymentMethod = req.body.paymentMethod || 'COD';
 
-router.post('/api/coupon/validate', (req, res) => {
-  const code = String(req.body.code || '').trim().toUpperCase(), subtotal = Number(req.body.subtotal || 0), c = read('coupons.json', []).find(x => String(x.code || '').toUpperCase() === code && x.active);
-  if (!c) return res.status(404).json({ error: 'Invalid or inactive coupon' });
-  if (subtotal < Number(c.minOrder || 0)) return res.status(400).json({ error: `Minimum order value is ₹${c.minOrder}` });
-  const discount = c.type === 'percent' ? Math.round(subtotal * c.value / 100) : Number(c.value);
-  res.json({ code, discount: Math.min(discount, subtotal) });
+  if (!/^\d{6}$/.test(pin)) {
+    return res.status(400).json({ error: 'Enter a valid 6-digit PIN code' });
+  }
+
+  if (!dbReady()) {
+    return res.status(503).json({ error: 'Database unavailable. Please try again shortly.' });
+  }
+
+  try {
+    const settings = await StoreSettings.findOne().lean();
+    if (!settings) {
+      return res.json({
+        serviceable: true,
+        charge: 99,
+        codEligible: true,
+        label: 'Standard shipping',
+        estimatedDeliveryDays: 3,
+        freeShippingAbove: 1999,
+      });
+    }
+
+    const freeShippingAbove = Number(settings.freeShippingAbove || 1999);
+    const defaultCharge = Number(settings.shippingCost || 99);
+    const codEligible = settings.defaultCodEligible !== false;
+
+    // Check free shipping
+    if (subtotal >= freeShippingAbove) {
+      return res.json({
+        serviceable: true,
+        charge: 0,
+        codEligible,
+        label: 'Free shipping',
+        estimatedDeliveryDays: settings.defaultDeliveryDays || 3,
+        freeShippingAbove,
+      });
+    }
+
+    // Find matching PIN prefix rule
+    const rules = await ShippingRule.find({ active: true }).lean();
+    const matched = rules
+      .filter((r) => r.prefix && pin.startsWith(r.prefix))
+      .sort((a, b) => String(b.prefix).length - String(a.prefix).length)[0];
+    const fallback = rules.find((r) => !r.prefix);
+    const rule = matched || fallback;
+
+    const charge = rule ? Number(rule.charge ?? defaultCharge) : defaultCharge;
+    const label = rule ? (rule.label || 'Standard shipping') : 'Standard shipping';
+
+    // Check COD eligibility per zone
+    const zone = matched ? matched.deliveryZone || 'default' : 'default';
+    const zoneCodEligible = matched && matched.codEligible !== undefined ? matched.codEligible : codEligible;
+
+    res.json({
+      serviceable: true,
+      charge,
+      codEligible: zoneCodEligible,
+      label,
+      estimatedDeliveryDays: rule?.estimatedDeliveryDays || settings.defaultDeliveryDays || 3,
+      freeShippingAbove,
+      deliveryZone: zone,
+    });
+  } catch (err) {
+    console.error('/api/shipping/quote error:', err);
+    res.status(503).json({ error: 'Could not load shipping rules.' });
+  }
 });
 
 module.exports = router;

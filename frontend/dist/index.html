@@ -9,9 +9,38 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="/css/style.css" />
-    <script type="module" crossorigin src="/assets/index-DJ3d1ob_.js"></script>
+    <link rel="stylesheet" href="/css/splash.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+    <script type="module" crossorigin src="/assets/index-CfCWJy-Y.js"></script>
   </head>
   <body>
+    <!--
+      Static splash-preload overlay: shown immediately on page load before
+      React hydrates, preventing any flash of the underlying homepage.
+      Removed by SplashScreen.jsx when React mounts and takes over.
+      Safety script below removes it after 5s in case JS fails to load.
+    -->
+    <div id="swah-splash-preload" aria-hidden="true" style="position:fixed;inset:0;z-index:9999;background:#000000;"></div>
+    <script>
+      // Only show the static preload overlay on the homepage ('/')
+      (function(){
+        var p = window.location.pathname.replace(/\/+$/, '') || '/';
+        if (p !== '/') {
+          var el = document.getElementById('swah-splash-preload');
+          if (el) el.remove();
+        }
+      })();
+    </script>
     <div id="root"></div>
+    <script>
+      // Safety: if React fails to load within 5s, remove the preload overlay
+      // so the page is not permanently blocked.
+      setTimeout(function(){
+        var el = document.getElementById('swah-splash-preload');
+        if (el) el.remove();
+      }, 5000);
+    </script>
   </body>
 </html>

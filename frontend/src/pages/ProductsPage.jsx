@@ -1,30 +1,9 @@
-import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext.jsx';
-
-const CART_KEY = 'swah_cart';
-const WISH_KEY = 'swah_wishlist';
-
-function loadCart() {
-  try {
-    const v = JSON.parse(localStorage.getItem(CART_KEY) ?? '[]');
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
-}
-
-function loadWishlist() {
-  try {
-    const v = JSON.parse(localStorage.getItem(WISH_KEY) ?? '[]');
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
-}
+import { money, toast, resolveAssetUrl } from '../utils/index';
 
 export default function ProductsPage() {
-  const { products: allItems, loading } = useStore();
+  const { products: allItems, loading, addToCart: storeAddToCart } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const category = searchParams.get('category');
@@ -63,23 +42,13 @@ export default function ProductsPage() {
     setSearchParams(params, { replace: true });
   };
 
-  // We use the StoreContext's addToCart/toggleWish for consistency
-  // but we'll keep local cart/wishlist for immediate UI feedback
-  const addToCart = (p) => {
-    const c = loadCart();
-    const key = p.id + '|' + (p.sizes?.[0] || '') + '|' + (p.colors?.[0] || '');
-    let item = c.find((x) => x.key === key);
-    if (item) item.qty++;
-    else c.push({ key, id: p.id, size: p.sizes?.[0] || '', color: p.colors?.[0] || '', qty: 1 });
-    localStorage.setItem(CART_KEY, JSON.stringify(c));
-  };
-
-  const toggleWish = (id) => {
-    let w = loadWishlist();
-    const key = String(id);
-    const has = w.includes(key);
-    w = has ? w.filter((x) => x !== key) : [...w, key];
-    localStorage.setItem(WISH_KEY, JSON.stringify(w));
+  const addToCart = async (p) => {
+    try {
+      await storeAddToCart(p.id, p.sizes?.[0] || '', p.colors?.[0] || '', 1, p.variants?.[0]?.sku || '');
+      toast('Added to bag');
+    } catch (e) {
+      toast(e.message || 'Could not add to bag');
+    }
   };
 
   const title = type || subcategory || category || gender || (q ? 'SEARCH RESULTS' : 'SHOP ALL');
@@ -148,24 +117,23 @@ export default function ProductsPage() {
           {items.length === 0 && <div className="empty">No products found. Try changing your filters.</div>}
           {items.map((p) => {
             const images = (Array.isArray(p.images) ? p.images : []).filter(Boolean);
-            const src = images[0] || 'assets/banners/hero-banner.jpg';
+            const src = resolveAssetUrl(images[0]) || '/assets/banners/hero-banner.jpg';
             return (
               <article key={p.id} className="product-card">
                 <div className="product-image">
-                  <Link to={`products/${p.id}`}>
+                  <Link to={`/products/${p.id}`}>
                     <img loading="lazy" src={src} alt={p.name || 'Product'} />
                   </Link>
                   {p.badges?.[0] ? <span className="badge">{p.badges[0]}</span> : null}
-                  <button className="wish" data-wish={p.id} onClick={() => toggleWish(p.id)}>♡</button>
                   <button className="btn small quick-add" onClick={() => addToCart(p)}>Quick add +</button>
                 </div>
                 <div className="product-info">
-                  <Link to={`products/${p.id}`}>
+                  <Link to={`/products/${p.id}`}>
                     <h3>{p.name || 'Product'}</h3>
                   </Link>
                   <span className="product-rating">★</span>
-                  <span className="price">{p.price}</span>
-                  {p.originalPrice ? <span className="old-price">{p.originalPrice}</span> : null}
+                  <span className="price">{money(p.price)}</span>
+                  {p.originalPrice ? <span className="old-price">{money(p.originalPrice)}</span> : null}
                 </div>
               </article>
             );

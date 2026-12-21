@@ -64,6 +64,13 @@ const orderSchema = new mongoose.Schema(
     carrier: { type: String, default: '' },
     estimatedDelivery: { type: Date, default: null },
     cancelledReason: { type: String, default: '' },
+    returnStatus: { type: String, default: '' },
+    returnReason: { type: String, default: '' },
+    adminNotes: [{
+      note: { type: String, default: '' },
+      by: { type: String, default: '' },
+      timestamp: { type: Date, default: Date.now }
+    }],
 
     // Customer notifications
     confirmationEmailSent: { type: Boolean, default: false },
