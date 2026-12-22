@@ -16,7 +16,7 @@ router.get('/users', requirePermission('admin.read'), async (req, res) => {
   try {
     if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
 
-    const users = await User.find({ isAdmin: true })
+    const users = await User.find({ $or: [{ isAdmin: true }, { role: { $ne: null } }] })
       .populate('role')
       .sort({ createdAt: -1 })
       .lean();
@@ -132,6 +132,7 @@ router.patch('/users/:id/role', requirePermission('roles.manage'), async (req, r
     }
 
     targetUser.role = role._id;
+    targetUser.isAdmin = true;
     await targetUser.save();
 
     // Audit log

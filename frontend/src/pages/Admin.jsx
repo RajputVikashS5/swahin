@@ -417,12 +417,32 @@ export default function AdminPage() {
 
   // Admin User actions
   const handleAssignRole = async (userId, roleSlug) => {
+    if (!roleSlug) return;
     try {
       await api(`/api/admin/users/${userId}/role`, { method: 'PATCH', body: JSON.stringify({ roleSlug }) });
       toast('Role assigned');
       loadAdmins();
     } catch (e) {
       toast(e.message || 'Failed to assign role');
+    }
+  };
+
+  const handleInviteAdmin = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const email = form.email.value.trim();
+    const roleSlug = form.roleSlug.value;
+    if (!email || !email.includes('@')) {
+      toast('Enter a valid email address');
+      return;
+    }
+    try {
+      await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ email, roleSlug }) });
+      toast(`Role assigned to ${email}`);
+      form.reset();
+      loadAdmins();
+    } catch (err) {
+      toast(err.message || 'Failed to invite/assign admin');
     }
   };
 
@@ -848,7 +868,28 @@ export default function AdminPage() {
       {/* Admins Tab */}
       {activeTab === 'admins' && (
         <div className="admin-tab">
-          <h2 style={{ marginBottom: '16px' }}>Admin User Management</h2>
+          <h2 style={{ marginBottom: '12px' }}>Admin User Management</h2>
+          <form
+            onSubmit={handleInviteAdmin}
+            style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '20px', padding: '14px', borderRadius: '10px', background: '#121218', border: '1px solid rgba(255,255,255,.12)' }}
+          >
+            <input
+              type="email"
+              name="email"
+              required
+              placeholder="User email to promote / assign role..."
+              style={{ flex: 1, minWidth: '220px', padding: '9px 12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,.22)', background: '#16161d', color: '#fff' }}
+            />
+            <select
+              name="roleSlug"
+              required
+              style={{ padding: '9px 12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,.22)', background: '#16161d', color: '#fff' }}
+            >
+              <option value="">Select Role...</option>
+              {roles.map(role => <option key={role.slug} value={role.slug}>{role.name}</option>)}
+            </select>
+            <button type="submit" className="btn small">+ Assign Role / Add Admin</button>
+          </form>
           <DataTable
             columns={[
               { key: 'email', header: 'Email', width: '250px' },

@@ -34,8 +34,9 @@ async function verifyGoogleUser(accessToken, refreshToken, profile, done) {
         });
       }
     } else {
-      // Re-check admin status so changes to the allowlist apply on next login.
-      user.isAdmin = isAdmin;
+      // Preserve admin access for users assigned an RBAC role in the admin panel,
+      // and always grant admin to emails listed in ADMIN_GOOGLE_EMAILS.
+      user.isAdmin = Boolean(isAdmin || user.role);
       if (email && !user.email) user.email = email;
       await user.save();
     }
