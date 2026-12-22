@@ -1,6 +1,15 @@
-import { Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { StoreProvider } from './context/StoreContext.jsx';
 import Layout from './components/Layout.jsx';
+
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname, search]);
+  return null;
+}
 
 import IndexPage from './pages/IndexPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -21,6 +30,7 @@ import AdminPage from './pages/Admin.jsx';
 export default function App() {
   return (
     <StoreProvider>
+      <ScrollToTop />
       <Routes>
         {/* Storefront routes wrapped in Layout (Header + Footer) */}
         <Route element={<Layout />}>

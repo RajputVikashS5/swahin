@@ -80,7 +80,7 @@ export default function IndexPage() {
       {(() => {
         const heroImgUrl = heroSettings.heroImage ? resolveAssetUrl(heroSettings.heroImage) : '';
         const heroStyle = heroImgUrl
-          ? { backgroundImage: `linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.45) 55%, rgba(0,0,0,.22) 100%), url("${heroImgUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
+          ? { '--swah-hero-image': `url("${heroImgUrl}")` }
           : undefined;
         return (
           <section className="hero" style={heroStyle}>

@@ -67,9 +67,6 @@ export default function ProductsPage() {
   return (
     <main>
       <section className="page-top">
-        <div className="breadcrumbs">
-          <Link to="/">Home</Link> / Shop
-        </div>
         <span className="eyebrow">The full collection</span>
         <h1 id="listingTitle">{title}</h1>
         <p className="muted" id="listingSubtitle">{subtitle}</p>

@@ -9,6 +9,7 @@ const Order = require('../models/Order');
 const User = require('../models/User');
 const Product = require('../models/Product');
 const StoreSettings = require('../models/StoreSettings');
+const Category = require('../models/Category');
 const Coupon = require('../models/Coupon');
 const Review = require('../models/Review');
 const InventoryMovement = require('../models/InventoryMovement');
@@ -927,6 +928,78 @@ router.post('/upload', requireAdmin, upload.single('image'), validateUploadConte
 // ImageKit status (never exposes secrets)
 router.get('/imagekit/status', requireAdmin, (req, res) => {
   res.json(getImageKitStatus());
+});
+
+// ---- Category Management CRUD ----
+router.get('/categories', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const [categories, counts] = await Promise.all([
+      Category.find({}).sort({ name: 1 }).lean(),
+      Product.aggregate([{ $group: { _id: '$category', count: { $sum: 1 } } }])
+    ]);
+    const countMap = new Map(counts.map(c => [String(c._id || '').toLowerCase(), c.count]));
+    res.json({
+      categories: categories.map(c => ({
+        ...c,
+        productCount: countMap.get(String(c.name || '').toLowerCase()) || 0
+      }))
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Could not load categories' });
+  }
+});
+
+router.post('/categories', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const name = String(req.body?.name || '').trim();
+    if (!name) return res.status(400).json({ error: 'Category name is required.' });
+    const slug = String(req.body?.slug || name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const doc = await Category.create({
+      name,
+      slug,
+      description: String(req.body?.description || '').trim(),
+      image: String(req.body?.image || '').trim(),
+      gender: ['Men', 'Women', 'Unisex', 'All'].includes(req.body?.gender) ? req.body.gender : 'All',
+      active: req.body?.active !== false
+    });
+    res.status(201).json({ ok: true, category: doc });
+  } catch (err) {
+    if (err.code === 11000) return res.status(409).json({ error: 'A category with this name or slug already exists.' });
+    res.status(500).json({ error: err.message || 'Could not create category' });
+  }
+});
+
+router.patch('/categories/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const ALLOWED = ['name', 'slug', 'description', 'image', 'gender', 'active'];
+    const update = {};
+    for (const k of ALLOWED) {
+      if (Object.prototype.hasOwnProperty.call(req.body || {}, k)) update[k] = req.body[k];
+    }
+    if (update.slug) {
+      update.slug = String(update.slug).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+    const doc = await Category.findByIdAndUpdate(req.params.id, { $set: update }, { new: true, runValidators: true });
+    if (!doc) return res.status(404).json({ error: 'Category not found.' });
+    res.json({ ok: true, category: doc });
+  } catch (err) {
+    if (err.code === 11000) return res.status(409).json({ error: 'A category with this name or slug already exists.' });
+    res.status(500).json({ error: err.message || 'Could not update category' });
+  }
+});
+
+router.delete('/categories/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const doc = await Category.findByIdAndDelete(req.params.id);
+    if (!doc) return res.status(404).json({ error: 'Category not found.' });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Could not delete category' });
+  }
 });
 
 // Trigger local-to-ImageKit migration from Admin Panel

@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, money, escapeHTML, toast, resolveAssetUrl } from '../utils/index';
 import { AdminOrdersTab, AdminCustomersTab, AdminAppearanceTab } from '../components/AdminSections.jsx';
+import { AdminCategoriesTab } from '../components/AdminCategoriesTab.jsx';
 
 const ALL_PERMISSIONS = [
   'admin.read', 'admin.manage', 'roles.read', 'roles.manage',
@@ -152,6 +153,7 @@ function ConfirmDialog({ isOpen, onClose, title, message, onConfirm, confirmText
 export default function AdminPage() {
   const [user, setUser] = useState(null);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -562,36 +564,58 @@ export default function AdminPage() {
 
   if (loading) return <div className="loading">Loading admin panel...</div>;
 
-  return (
-    <main className="admin-panel">
-      <header style={{
-        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        padding: '20px 0', borderBottom: '1px solid rgba(255,255,255,.12)', marginBottom: '24px'
-      }}>
-        <div>
-          <span className="eyebrow">ADMIN PANEL</span>
-          <h1 style={{ margin: '4px 0 0' }}>SWAH.IN Dashboard</h1>
-        </div>
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <span className="muted">Welcome, {user.name}</span>
-          <button className="btn ghost" onClick={() => api('/api/auth/logout', { method: 'POST' }).then(() => window.location.href = '/')}>Logout</button>
-        </div>
-      </header>
+  const handleLogout = () => api('/api/auth/logout', { method: 'POST' }).then(() => { window.location.href = '/'; });
 
-      {/* Tab Navigation */}
-      <nav className="admin-tabs" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '24px', borderBottom: '1px solid rgba(255,255,255,.12)', paddingBottom: '12px' }}>
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            className={`btn ${activeTab === tab.key ? '' : 'ghost'}`}
-            onClick={() => setActiveTab(tab.key)}
-            style={{ padding: '8px 14px', fontSize: '0.85rem' }}
-          >
-            <span>{tab.icon}</span> {tab.label}
-          </button>
-        ))}
-      </nav>
+  return (
+    <div className="admin-shell">
+      <div
+        className={`admin-sidebar-backdrop ${sidebarOpen ? 'open' : ''}`}
+        onClick={() => setSidebarOpen(false)}
+      />
+      <aside className={`admin-sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Admin navigation">
+        <div className="admin-sidebar-brand">
+          <span className="eyebrow" style={{ color: '#b6ff00' }}>SWAH.IN</span>
+          <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fff', marginTop: '4px' }}>Admin Panel</div>
+          <div className="muted" style={{ fontSize: '0.78rem', marginTop: '2px' }}>{user.email}</div>
+        </div>
+        <nav className="admin-sidebar-nav">
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              className={`admin-nav-btn ${activeTab === tab.key ? 'active' : ''}`}
+              onClick={() => {
+                setActiveTab(tab.key);
+                setSidebarOpen(false);
+              }}
+            >
+              <span>{tab.icon}</span>
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      <main className="admin-main">
+        <header className="admin-topbar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              type="button"
+              className="admin-mobile-toggle"
+              aria-label="Toggle admin menu"
+              onClick={() => setSidebarOpen((o) => !o)}
+            >
+              ☰
+            </button>
+            <div>
+              <span className="eyebrow" style={{ color: '#b6ff00' }}>ADMIN PANEL</span>
+              <h1 style={{ margin: '2px 0 0', fontSize: 'clamp(1.35rem, 3vw, 1.9rem)', color: '#fff' }}>
+                {(tabs.find(t => t.key === activeTab)?.label) || 'Dashboard'}
+              </h1>
+            </div>
+          </div>
+          <a className="btn ghost small" href="/" target="_blank" rel="noreferrer">View Store ↗</a>
+        </header>
 
       {/* Dashboard Metrics */}
       {activeTab === 'dashboard' && (
@@ -811,21 +835,14 @@ export default function AdminPage() {
 
       {/* Categories Tab */}
       {activeTab === 'categories' && (
-        <div className="admin-tab">
-          <h2 style={{ marginBottom: '16px' }}>Category Management</h2>
-          <DataTable
-            columns={[
-              { key: 'name', header: 'Category', width: '250px' },
-              { key: 'slug', header: 'Slug', width: '150px' },
-              { key: 'description', header: 'Description', render: v => v || '-' },
-              { key: 'active', header: 'Status', render: v => <StatusBadge status={v ? 'active' : 'inactive'} /> },
-              { key: 'actions', header: 'Actions', render: () => <button className="btn small">Edit</button> }
-            ]}
-            data={categories}
-            keyField="slug"
-            emptyMessage="No categories configured"
-          />
-        </div>
+        <AdminCategoriesTab
+          onCategoriesChange={(list) => setCategories(list)}
+          onOpenProducts={(catName) => {
+            setProductFilters({ status: '', category: catName, q: '' });
+            setActiveTab('products');
+            setTimeout(() => loadProducts(1), 0);
+          }}
+        />
       )}
 
       {/* Admins Tab */}
@@ -1169,7 +1186,22 @@ export default function AdminPage() {
           </div>
         </div>
       </Modal>
-    </main>
+        {/* Lower Dashboard Logout Footer */}
+        <footer className="admin-dashboard-footer">
+          <span className="muted" style={{ fontSize: '0.85rem' }}>
+            Signed in as <strong style={{ color: '#fff' }}>{user.name || user.email}</strong>
+          </span>
+          <button
+            type="button"
+            className="btn ghost"
+            style={{ color: '#ff7b72', borderColor: 'rgba(255,123,114,.4)' }}
+            onClick={handleLogout}
+          >
+            Logout
+          </button>
+        </footer>
+      </main>
+    </div>
   );
 }
 

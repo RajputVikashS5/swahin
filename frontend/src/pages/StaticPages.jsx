@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { api, money } from '../utils/index';
+import { Link } from 'react-router-dom';
+import { money, resolveAssetUrl } from '../utils/index';
 
 export function OrderSuccessPage() {
   const [order, setOrder] = useState(null);
@@ -9,7 +9,7 @@ export function OrderSuccessPage() {
     try {
       const orderData = JSON.parse(localStorage.getItem('swah_last_order') ?? '{}');
       setOrder(orderData);
-    } catch (e) {
+    } catch {
       /* ignore */
     }
   }, []);
@@ -20,10 +20,10 @@ export function OrderSuccessPage() {
       <h1>ORDER PLACED</h1>
       {order?.orderId ? (
         <div style={{ marginTop: '20px' }}>
-          <div style={{ background: 'rgba(76, 175, 80, 0.1)', border: '1px solid #4CAF50', padding: '20px', borderRadius: '8px', marginBottom: '20px' }}>
+          <div style={{ background: 'rgba(76, 175, 80, 0.12)', border: '1px solid #4CAF50', padding: '20px', borderRadius: '10px', marginBottom: '20px' }}>
             <p style={{ margin: '0 0 8px', fontSize: '1.1rem' }}>Order <strong>#{order.orderId}</strong> confirmed!</p>
-            <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-              We've sent a confirmation email. You'll receive updates as your order progresses.
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
+              Confirmation has been queued to your email and WhatsApp (when a phone number is provided).
             </p>
           </div>
           <p className="muted" style={{ marginBottom: '20px' }}>
@@ -31,7 +31,7 @@ export function OrderSuccessPage() {
           </p>
         </div>
       ) : (
-        <div id="orderSuccessData" className="muted">Thanks for your order — we'll email you the confirmation.</div>
+        <div id="orderSuccessData" className="muted">Thanks for your order — we'll notify you via email and WhatsApp.</div>
       )}
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
         <Link className="btn" to="/profile">View orders</Link>
@@ -46,7 +46,8 @@ export function RegisterPage() {
     <main className="wrap page-top">
       <span className="eyebrow">Join us</span>
       <h1>CREATE ACCOUNT</h1>
-      <a className="btn" href="/api/auth/google?next=profile">Sign in with Google</a>
+      <p className="muted" style={{ marginBottom: '18px' }}>Sign in with Google to track orders, save addresses, and check out faster.</p>
+      <a className="btn" href={`/api/auth/google?next=/profile&returnOrigin=${encodeURIComponent(window.location.origin)}`}>Sign in with Google</a>
     </main>
   );
 }
@@ -55,8 +56,14 @@ export function ComplaintsPage() {
   return (
     <main className="wrap page-top">
       <span className="eyebrow">Support</span>
-      <h1>COMPLAINTS</h1>
-      <p className="muted">We're here to help. Contact us at support@swah.in or write to us via Instagram.</p>
+      <h1>COMPLAINTS &amp; SUPPORT</h1>
+      <section className="legal-copy" style={{ marginTop: '20px' }}>
+        <p>We take every order issue seriously and aim to respond promptly during business hours.</p>
+        <p><strong>Email:</strong> <a href="mailto:support@swah.in">support@swah.in</a></p>
+        <p><strong>Phone (India):</strong> <a href="tel:+918218151644">+91 8218151644</a></p>
+        <p><strong>Instagram:</strong> <a href="https://www.instagram.com/swah.inn" target="_blank" rel="noopener noreferrer">@swah.inn</a></p>
+        <p>Please include your Order ID (e.g. <code>SW...</code>), registered email address, and photos if reporting a damaged or incorrect item.</p>
+      </section>
     </main>
   );
 }
@@ -66,30 +73,33 @@ export function HelpPage() {
     <main className="wrap page-top">
       <span className="eyebrow">Help</span>
       <h1>HELP CENTRE</h1>
-      <p className="muted">Find answers about orders, shipping, returns and more.</p>
+      <section className="legal-copy" style={{ marginTop: '20px' }}>
+        <h3>Orders &amp; Tracking</h3>
+        <p>Sign in with your Google account and open <Link to="/profile">your profile</Link> to view order history and live status updates. Order confirmations and tracking updates are sent by email and WhatsApp.</p>
+        <h3>Payments</h3>
+        <p>We support <strong>Cash on Delivery (COD)</strong> on eligible PIN codes and secure online payments via <strong>Razorpay</strong> (UPI, credit/debit cards, and NetBanking).</p>
+        <h3>Need Assistance?</h3>
+        <p>Call us at <a href="tel:+918218151644">+91 8218151644</a> or email <a href="mailto:support@swah.in">support@swah.in</a>.</p>
+      </section>
     </main>
   );
 }
 
 export function AboutPage() {
-  return (
-    <main className="wrap page-top">
-      <span className="eyebrow">SWAH.IN</span>
-      <h1>ABOUT SWAH.IN</h1>
-      <section className="form-card">
-        <p>SWAH.IN is a considered edit of streetwear, accessories and everyday essentials. Wear your identity.</p>
-        <a className="btn" href="/">Back to home</a>
-      </section>
-    </main>
-  );
+  return <AboutSwahPage />;
 }
 
 export function AboutSwahPage() {
   return (
     <main className="wrap page-top">
       <span className="eyebrow">Our story</span>
-      <h1>THE SWAH.IN STORY</h1>
-      <p className="muted">Built for those who move differently.</p>
+      <h1>ABOUT SWAH.IN</h1>
+      <section className="legal-copy" style={{ marginTop: '20px' }}>
+        <p><strong>SWAH.IN</strong> — Wear your identity. We curate bold streetwear, statement pendants, accessories, and everyday essentials designed for those who move differently.</p>
+        <p>Every order ships across India with real-time status notifications via email and WhatsApp, transparent pricing in INR, and secure checkout powered by Razorpay and Cash on Delivery.</p>
+        <p>Follow new drops on Instagram: <a href="https://www.instagram.com/swah.inn" target="_blank" rel="noopener noreferrer">@swah.inn</a></p>
+        <Link className="btn" to="/products" style={{ marginTop: '12px' }}>Explore Collection</Link>
+      </section>
     </main>
   );
 }
@@ -99,7 +109,15 @@ export function TermsPage() {
     <main className="wrap page-top">
       <span className="eyebrow">Legal</span>
       <h1>TERMS &amp; CONDITIONS</h1>
-      <p className="muted">By using SWAH.IN, you agree to our terms of service.</p>
+      <section className="legal-copy" style={{ marginTop: '20px' }}>
+        <p>By browsing or placing an order on <strong>SWAH.IN</strong>, you agree to the following terms:</p>
+        <h3>Pricing &amp; Availability</h3>
+        <p>All prices are listed in Indian Rupees (INR). Product stock is reserved at checkout and confirmed once your COD or Razorpay payment order succeeds.</p>
+        <h3>Account &amp; Security</h3>
+        <p>Customer accounts use Google OAuth authentication. You are responsible for keeping your Google account secure and providing accurate delivery contact details.</p>
+        <h3>Cancellations</h3>
+        <p>Orders can be cancelled before dispatch via your profile or by contacting <a href="mailto:support@swah.in">support@swah.in</a>.</p>
+      </section>
     </main>
   );
 }
@@ -109,7 +127,17 @@ export function PrivacyPolicyPage() {
     <main className="wrap page-top">
       <span className="eyebrow">Legal</span>
       <h1>PRIVACY POLICY</h1>
-      <p className="muted">We respect your privacy. Read our data protection policy here.</p>
+      <section className="legal-copy" style={{ marginTop: '20px' }}>
+        <p>Your privacy matters to <strong>SWAH.IN</strong>. We collect only the information needed to run your account, process orders, and send order notifications.</p>
+        <h3>Data We Collect</h3>
+        <p>Google account basics (name, email, avatar) during sign-in, plus shipping details (phone number, address, city, state, PIN code) that you enter at checkout.</p>
+        <h3>How We Use It</h3>
+        <p>To fulfill orders, calculate shipping charges, prevent fraud, and send order/payment alerts via email (Brevo) and WhatsApp (Meta Cloud API). We never sell your personal data.</p>
+        <h3>Payments</h3>
+        <p>Online payments are processed directly by <strong>Razorpay</strong>. SWAH.IN does not store card numbers, CVVs, or UPI PINs.</p>
+        <h3>Contact</h3>
+        <p>For data or privacy requests, email <a href="mailto:support@swah.in">support@swah.in</a>.</p>
+      </section>
     </main>
   );
 }
@@ -117,9 +145,16 @@ export function PrivacyPolicyPage() {
 export function ShippingPolicyPage() {
   return (
     <main className="wrap page-top">
-      <span className="eyebrow">Shipping</span>
-      <h1>SHIPPING POLICY</h1>
-      <p className="muted">Delivery timelines and shipping costs are calculated at checkout.</p>
+      <span className="eyebrow">Shipping &amp; Returns</span>
+      <h1>SHIPPING &amp; RETURNS POLICY</h1>
+      <section className="legal-copy" style={{ marginTop: '20px' }}>
+        <h3>Shipping Across India</h3>
+        <p>Shipping charges, COD eligibility, and estimated delivery timelines are calculated automatically at checkout based on your 6-digit PIN code.</p>
+        <h3>Order Tracking</h3>
+        <p>Once dispatched, tracking details (carrier &amp; tracking number) are emailed and messaged via WhatsApp, and remain visible in your <Link to="/profile">account profile</Link>.</p>
+        <h3>Returns &amp; Refunds</h3>
+        <p>If you receive a damaged, defective, or wrong item, reach out within 7 days of delivery with your Order ID and photos at <a href="mailto:support@swah.in">support@swah.in</a> or <a href="tel:+918218151644">+91 8218151644</a>. Approved refunds for prepaid Razorpay orders are returned to the original payment method.</p>
+      </section>
     </main>
   );
 }
@@ -129,8 +164,8 @@ export function AccessoriesPage() {
     <main className="wrap page-top">
       <span className="eyebrow">Accessories</span>
       <h1>ACCESSORIES</h1>
-      <p className="muted">Browse our full range of accessories.</p>
-      <a className="btn" href="/products">Shop accessories</a>
+      <p className="muted" style={{ marginBottom: '16px' }}>Browse our full range of streetwear accessories.</p>
+      <Link className="btn" to="/products?category=Accessories">Shop accessories</Link>
     </main>
   );
 }
@@ -140,721 +175,99 @@ export function LighterCasesPage() {
     <main className="wrap page-top">
       <span className="eyebrow">Lighter Cases</span>
       <h1>LIGHTER CASES</h1>
-      <p className="muted">Browse our lighter cases collection.</p>
-      <a className="btn" href="/products">Shop lighter cases</a>
+      <p className="muted" style={{ marginBottom: '16px' }}>Browse our lighter cases collection.</p>
+      <Link className="btn" to="/products?type=Lighter%20Cases">Shop lighter cases</Link>
     </main>
   );
 }
 
 export function CategoriesPage() {
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/categories');
+        const data = res.ok ? await res.json() : { categories: [] };
+        if (data.categories && data.categories.length > 0) {
+          if (!cancelled) setCategories(data.categories);
+          return;
+        }
+        // Fallback: derive real categories from active products (never demo data)
+        const pRes = await fetch('/api/products');
+        const products = pRes.ok ? await pRes.json() : [];
+        const map = new Map();
+        for (const p of products) {
+          const name = String(p.category || '').trim();
+          if (!name) continue;
+          const existing = map.get(name.toLowerCase());
+          if (existing) {
+            existing.productCount += 1;
+          } else {
+            map.set(name.toLowerCase(), {
+              _id: name,
+              name,
+              slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+              productCount: 1,
+              image: (Array.isArray(p.images) ? p.images.find(Boolean) : '') || ''
+            });
+          }
+        }
+        if (!cancelled) setCategories([...map.values()]);
+      } catch {
+        if (!cancelled) setCategories([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   return (
     <main className="wrap page-top">
       <span className="eyebrow">Collections</span>
       <h1>CATEGORIES</h1>
-      <a className="btn" href="/products">View all products</a>
+      {loading ? (
+        <p className="muted" style={{ padding: '24px 0' }}>Loading categories...</p>
+      ) : categories.length === 0 ? (
+        <div style={{ padding: '32px 0' }}>
+          <p className="muted" style={{ marginBottom: '16px' }}>No categories have been added yet.</p>
+          <Link className="btn" to="/products">View all products</Link>
+        </div>
+      ) : (
+        <div className="level-grid" style={{ marginTop: '20px' }}>
+          {categories.map((c) => {
+            const img = resolveAssetUrl(c.image);
+            return (
+              <Link
+                key={c._id || c.slug}
+                className="level-card"
+                to={`/products?category=${encodeURIComponent(c.name)}`}
+              >
+                {img ? (
+                  <img loading="lazy" src={img} alt={c.name} />
+                ) : (
+                  <div style={{ width: '100%', height: '300px', background: 'linear-gradient(135deg,#18181b,#09090b)' }} />
+                )}
+                <div className="level-copy">
+                  <h2>{c.name}</h2>
+                  <span>{c.productCount || 0} {c.productCount === 1 ? 'product' : 'products'} →</span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </main>
   );
 }
 
 export function CategoryPage() {
-  return (
-    <main className="wrap page-top">
-      <span className="eyebrow">Collection</span>
-      <h1>CATEGORY</h1>
-    </main>
-  );
+  return <CategoriesPage />;
 }
 
 export function SubcategoriesPage() {
-  return (
-    <main className="wrap page-top">
-      <span className="eyebrow">Subcategories</span>
-      <h1>SUBCATEGORIES</h1>
-    </main>
-  );
-}
-
-export function AdminPage() {
-  const [user, setUser] = useState(null);
-  const [orders, setOrders] = useState([]);
-  const [customers, setCustomers] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [coupons, setCoupons] = useState([]);
-  const [inventoryAlerts, setInventoryAlerts] = useState({ out: [], low: [], threshold: 5 });
-  const [settings, setSettings] = useState({});
-  const [activeTab, setActiveTab] = useState('orders');
-  const [loading, setLoading] = useState(true);
-  const [orderDetail, setOrderDetail] = useState(null);
-  const [statusUpdate, setStatusUpdate] = useState({ status: '', note: '', trackingNumber: '', carrier: '', estimatedDelivery: '' });
-  const [saving, setSaving] = useState(false);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    api('/api/auth/me')
-      .then((d) => {
-        setUser(d.user);
-        if (d.user?.isAdmin) {
-          loadAllData();
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  const loadAllData = async () => {
-    setLoading(true);
-    try {
-      const [ordersRes, customersRes, adminDataRes, inventoryRes] = await Promise.all([
-        api('/api/admin/orders/pending'),
-        api('/api/admin/customers'),
-        api('/api/admin/data'),
-        api('/api/admin/inventory-alerts')
-      ]);
-
-      if (ordersRes.orders) setOrders(ordersRes.orders);
-      if (customersRes.customers) setCustomers(customersRes.customers);
-      if (adminDataRes.products) setProducts(adminDataRes.products);
-      if (adminDataRes.settings) setSettings(adminDataRes.settings);
-      if (adminDataRes.coupons) setCoupons(adminDataRes.coupons);
-      if (inventoryRes.out || inventoryRes.low) setInventoryAlerts(inventoryRes);
-    } catch (e) {
-      console.error('Failed to load admin data:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const viewOrder = (order) => {
-    setOrderDetail(order);
-  };
-
-  const closeOrderDetail = () => {
-    setOrderDetail(null);
-    setStatusUpdate({ status: '', note: '', trackingNumber: '', carrier: '', estimatedDelivery: '' });
-  };
-
-  const handleStatusChange = async () => {
-    if (!orderDetail || !statusUpdate.status) return;
-    setSaving(true);
-    try {
-      await api(`/api/admin/orders/${orderDetail.id}/status`, {
-        method: 'PUT',
-        body: JSON.stringify(statusUpdate)
-      });
-      closeOrderDetail();
-      loadAllData(); // Refresh
-    } catch (e) {
-      alert(e.message || 'Failed to update status');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const sendInventoryAlert = async () => {
-    try {
-      await api('/api/admin/inventory-alerts/send', { method: 'POST' });
-      alert('Inventory alert sent to admin email');
-    } catch (e) {
-      alert('Failed to send inventory alert: ' + (e.message || 'Unknown error'));
-    }
-  };
-
-  if (!user?.isAdmin) {
-    return (
-      <main className="wrap page-top">
-        <span className="eyebrow">Restricted access</span>
-        <h1>ADMIN LOGIN</h1>
-        <a className="btn" href="/api/auth/google?next=admin">Sign in with Google (Admin)</a>
-      </main>
-    );
-  }
-
-  if (loading) return <div className="loading">Loading admin panel...</div>;
-
-  const statusColors = {
-    'New': '#2196F3',
-    'Confirmed': '#4CAF50',
-    'Processing': '#FF9800',
-    'Shipped': '#9C27B0',
-    'Delivered': '#2a9d8f',
-    'Cancelled': '#f44336',
-    'Refund Requested': '#FF9800',
-    'Refunded': '#2a9d8f'
-  };
-
-  return (
-    <main className="admin-panel">
-      <header style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: '20px 0',
-        borderBottom: '1px solid rgba(255,255,255,.12)',
-        marginBottom: '24px'
-      }}>
-        <div>
-          <span className="eyebrow">ADMIN PANEL</span>
-          <h1 style={{ margin: '4px 0 0' }}>SWAH.IN Dashboard</h1>
-        </div>
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <span className="muted">Welcome, {user.name}</span>
-          <button className="btn ghost" onClick={() => api('/api/auth/logout', { method: 'POST' }).then(() => window.location.href = '/')}>Logout</button>
-        </div>
-      </header>
-
-      {/* Inventory Alert Banner */}
-      {(inventoryAlerts.out?.length > 0 || inventoryAlerts.low?.length > 0) && (
-        <div style={{
-          background: 'rgba(244, 67, 54, 0.1)',
-          border: '1px solid #f44336',
-          padding: '16px',
-          borderRadius: '8px',
-          marginBottom: '24px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}>
-          <div>
-            <strong>⚠️ Inventory Alert:</strong>
-            {inventoryAlerts.out?.length || 0} out of stock, {inventoryAlerts.low?.length || 0} low stock products
-          </div>
-          <button className="btn" onClick={sendInventoryAlert} style={{ background: '#f44336' }}>
-            Send Alert Email
-          </button>
-        </div>
-      )}
-
-      {/* Tab Navigation */}
-      <nav style={{
-        display: 'flex',
-        gap: '8px',
-        marginBottom: '24px',
-        borderBottom: '1px solid rgba(255,255,255,.12)',
-        paddingBottom: '12px'
-      }}>
-        {[
-          { key: 'orders', label: 'Orders', count: orders.length },
-          { key: 'customers', label: 'Customers', count: customers.length },
-          { key: 'products', label: 'Products', count: products.length },
-          { key: 'inventory', label: 'Inventory', count: (inventoryAlerts.out?.length || 0) + (inventoryAlerts.low?.length || 0) },
-          { key: 'coupons', label: 'Coupons', count: coupons.length }
-        ].map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            style={{
-              padding: '10px 20px',
-              border: 'none',
-              background: activeTab === tab.key ? 'rgba(255,255,255,.1)' : 'transparent',
-              color: activeTab === tab.key ? '#fff' : 'rgba(255,255,255,.7)',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontWeight: 500,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
-          >
-            {tab.label}
-            {tab.count > 0 && (
-              <span style={{
-                background: activeTab === tab.key ? '#fff' : 'rgba(255,255,255,.3)',
-                color: activeTab === tab.key ? '#000' : '#fff',
-                padding: '2px 8px',
-                borderRadius: '12px',
-                fontSize: '0.75rem'
-              }}>
-                {tab.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </nav>
-
-      {/* Tab Content */}
-      {activeTab === 'orders' && (
-        <div className="admin-tab">
-          <h2 style={{ marginBottom: '16px' }}>Order Management</h2>
-          {orders.length === 0 ? (
-            <p className="muted">No pending orders</p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '2px solid rgba(255,255,255,.12)' }}>
-                    <th style={{ padding: '12px' }}>Order ID</th>
-                    <th style={{ padding: '12px' }}>Customer</th>
-                    <th style={{ padding: '12px' }}>Date</th>
-                    <th style={{ padding: '12px' }}>Total</th>
-                    <th style={{ padding: '12px' }}>Payment</th>
-                    <th style={{ padding: '12px' }}>Status</th>
-                    <th style={{ padding: '12px' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.map(order => (
-                    <tr key={order.id} style={{ borderBottom: '1px solid rgba(255,255,255,.06)' }}>
-                      <td style={{ padding: '12px' }}><strong>{order.id}</strong></td>
-                      <td style={{ padding: '12px' }}>
-                        {order.customer?.name} ({order.customer?.email})
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        {new Date(order.createdAt).toLocaleDateString('en-IN')}
-                      </td>
-                      <td style={{ padding: '12px' }}><strong>{money(order.total)}</strong></td>
-                      <td style={{ padding: '12px' }}>
-                        <span style={{
-                          background: order.paymentStatus === 'Paid' ? 'rgba(76, 175, 80, 0.2)' : 'rgba(255, 152, 0, 0.2)',
-                          color: order.paymentStatus === 'Paid' ? '#4CAF50' : '#FF9800',
-                          padding: '4px 10px',
-                          borderRadius: '12px',
-                          fontSize: '0.75rem',
-                          fontWeight: 600
-                        }}>
-                          {order.paymentMethod} - {order.paymentStatus}
-                        </span>
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        <span style={{
-                          background: statusColors[order.status] || '#666',
-                          color: '#fff',
-                          padding: '4px 10px',
-                          borderRadius: '12px',
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                          textTransform: 'uppercase'
-                        }}>
-                          {order.status}
-                        </span>
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        <button
-                          className="btn small"
-                          onClick={() => viewOrder(order)}
-                          style={{ padding: '6px 12px', fontSize: '0.8rem' }}
-                        >
-                          Manage
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'customers' && (
-        <div className="admin-tab">
-          <h2 style={{ marginBottom: '16px' }}>Customer Management</h2>
-          {customers.length === 0 ? (
-            <p className="muted">No customers found</p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '2px solid rgba(255,255,255,.12)' }}>
-                    <th style={{ padding: '12px' }}>Name</th>
-                    <th style={{ padding: '12px' }}>Email</th>
-                    <th style={{ padding: '12px' }}>Phone</th>
-                    <th style={{ padding: '12px' }}>City/State</th>
-                    <th style={{ padding: '12px' }}>Orders</th>
-                    <th style={{ padding: '12px' }}>Joined</th>
-                    <th style={{ padding: '12px' }}>Admin</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {customers.map(customer => (
-                    <tr key={customer.id} style={{ borderBottom: '1px solid rgba(255,255,255,.06)' }}>
-                      <td style={{ padding: '12px' }}>{customer.name}</td>
-                      <td style={{ padding: '12px' }}>{customer.email}</td>
-                      <td style={{ padding: '12px' }}>{customer.phone || '-'}</td>
-                      <td style={{ padding: '12px' }}>
-                        {customer.city}, {customer.state}
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        <span style={{ color: '#2196F3' }}>{customer.orderCount || 0} orders</span>
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        {new Date(customer.createdAt).toLocaleDateString('en-IN')}
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        {customer.isAdmin ? (
-                          <span style={{ color: '#FF9800', fontWeight: 600 }}>✓ Admin</span>
-                        ) : (
-                          <span className="muted">No</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'products' && (
-        <div className="admin-tab">
-          <h2 style={{ marginBottom: '16px' }}>Product Management</h2>
-          <p className="muted" style={{ marginBottom: '16px' }}>
-            Product editing is done via the catalog API. View current products below.
-          </p>
-          {products.length === 0 ? (
-            <p className="muted">No products found</p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '2px solid rgba(255,255,255,.12)' }}>
-                    <th style={{ padding: '12px' }}>ID</th>
-                    <th style={{ padding: '12px' }}>Name</th>
-                    <th style={{ padding: '12px' }}>Category</th>
-                    <th style={{ padding: '12px' }}>Price</th>
-                    <th style={{ padding: '12px' }}>Stock</th>
-                    <th style={{ padding: '12px' }}>Status</th>
-                    <th style={{ padding: '12px' }}>Sales</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products.map(product => (
-                    <tr key={product.id} style={{ borderBottom: '1px solid rgba(255,255,255,.06)' }}>
-                      <td style={{ padding: '12px' }}>{product.id}</td>
-                      <td style={{ padding: '12px' }}>{product.name}</td>
-                      <td style={{ padding: '12px' }}>{product.category} / {product.subcategory || '-'}</td>
-                      <td style={{ padding: '12px' }}>{money(product.price)}</td>
-                      <td style={{ padding: '12px' }}>
-                        {product.stockQuantity !== undefined && product.stockQuantity !== null ? (
-                          <span style={{ color: product.stockQuantity <= 0 ? '#f44336' : product.stockQuantity < 5 ? '#FF9800' : '#4CAF50' }}>
-                            {product.stockQuantity} units
-                          </span>
-                        ) : (
-                          <span className="muted">Unlimited</span>
-                        )}
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        <span style={{
-                          background: product.stockStatus === 'Out of stock' ? 'rgba(244, 67, 54, 0.2)' :
-                                    product.stockStatus === 'Low stock' ? 'rgba(255, 152, 0, 0.2)' : 'rgba(76, 175, 80, 0.2)',
-                          color: product.stockStatus === 'Out of stock' ? '#f44336' :
-                                 product.stockStatus === 'Low stock' ? '#FF9800' : '#4CAF50',
-                          padding: '4px 10px',
-                          borderRadius: '12px',
-                          fontSize: '0.75rem'
-                        }}>
-                          {product.stockStatus || 'In stock'}
-                        </span>
-                      </td>
-                      <td style={{ padding: '12px' }}>{product.salesCount || 0}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'inventory' && (
-        <div className="admin-tab">
-          <h2 style={{ marginBottom: '16px' }}>Inventory Alerts</h2>
-          <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span className="muted">Threshold:</span>
-              <input
-                type="number"
-                min="1"
-                max="100"
-                value={inventoryAlerts.threshold}
-                onChange={(e) => setInventoryAlerts(prev => ({ ...prev, threshold: parseInt(e.target.value) || 5 }))}
-                style={{ width: '80px', padding: '8px', borderRadius: '4px', border: '1px solid rgba(255,255,255,.2)', background: 'rgba(0,0,0,.3)', color: '#fff' }}
-              />
-              <button className="btn small" onClick={() => loadAllData()}>Refresh</button>
-              <button className="btn small" onClick={sendInventoryAlert} style={{ background: '#f44336' }}>Send Alert Email</button>
-            </label>
-          </div>
-
-          {(inventoryAlerts.out?.length === 0 && inventoryAlerts.low?.length === 0) ? (
-            <p className="muted">All products have sufficient stock (threshold: {inventoryAlerts.threshold})</p>
-          ) : (
-            <>
-              {inventoryAlerts.out?.length > 0 && (
-                <div style={{ marginBottom: '24px' }}>
-                  <h3 style={{ color: '#f44336', marginBottom: '12px' }}>Out of Stock ({inventoryAlerts.out.length})</h3>
-                  <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                      <thead>
-                        <tr style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
-                          <th style={{ padding: '12px', textAlign: 'left' }}>Product</th>
-                          <th style={{ padding: '12px', textAlign: 'center' }}>Stock</th>
-                          <th style={{ padding: '12px', textAlign: 'left' }}>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {inventoryAlerts.out.map(product => (
-                          <tr key={product.id} style={{ borderBottom: '1px solid rgba(255,255,255,.06)' }}>
-                            <td style={{ padding: '12px' }}>{product.name}</td>
-                            <td style={{ padding: '12px', textAlign: 'center', color: '#f44336', fontWeight: 600 }}>0</td>
-                            <td style={{ padding: '12px' }}><span style={{ color: '#f44336', fontWeight: 600 }}>Out of stock</span></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {inventoryAlerts.low?.length > 0 && (
-                <div>
-                  <h3 style={{ color: '#FF9800', marginBottom: '12px' }}>Low Stock ({inventoryAlerts.low.length})</h3>
-                  <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                      <thead>
-                        <tr style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
-                          <th style={{ padding: '12px', textAlign: 'left' }}>Product</th>
-                          <th style={{ padding: '12px', textAlign: 'center' }}>Stock</th>
-                          <th style={{ padding: '12px', textAlign: 'left' }}>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {inventoryAlerts.low.map(product => (
-                          <tr key={product.id} style={{ borderBottom: '1px solid rgba(255,255,255,.06)' }}>
-                            <td style={{ padding: '12px' }}>{product.name}</td>
-                            <td style={{ padding: '12px', textAlign: 'center', color: '#FF9800', fontWeight: 600 }}>{product.stockQuantity}</td>
-                            <td style={{ padding: '12px' }}><span style={{ color: '#FF9800', fontWeight: 600 }}>Low stock</span></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'coupons' && (
-        <div className="admin-tab">
-          <h2 style={{ marginBottom: '16px' }}>Coupon Management</h2>
-          {coupons.length === 0 ? (
-            <p className="muted">No coupons configured</p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '2px solid rgba(255,255,255,.12)' }}>
-                    <th style={{ padding: '12px' }}>Code</th>
-                    <th style={{ padding: '12px' }}>Type</th>
-                    <th style={{ padding: '12px' }}>Value</th>
-                    <th style={{ padding: '12px' }}>Min Order</th>
-                    <th style={{ padding: '12px' }}>Active</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {coupons.map(coupon => (
-                    <tr key={coupon.code} style={{ borderBottom: '1px solid rgba(255,255,255,.06)' }}>
-                      <td style={{ padding: '12px' }}><strong>{coupon.code}</strong></td>
-                      <td style={{ padding: '12px' }}>{coupon.type === 'percent' ? 'Percentage' : 'Fixed'}</td>
-                      <td style={{ padding: '12px' }}>
-                        {coupon.type === 'percent' ? coupon.value + '%' : money(coupon.value)}
-                      </td>
-                      <td style={{ padding: '12px' }}>{money(coupon.minOrder || 0)}</td>
-                      <td style={{ padding: '12px' }}>
-                        <span style={{
-                          background: coupon.active ? 'rgba(76, 175, 80, 0.2)' : 'rgba(244, 67, 54, 0.2)',
-                          color: coupon.active ? '#4CAF50' : '#f44336',
-                          padding: '4px 10px',
-                          borderRadius: '12px',
-                          fontSize: '0.75rem'
-                        }}>
-                          {coupon.active ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Order Detail Modal */}
-      {orderDetail && (
-        <div className="modal-overlay" onClick={closeOrderDetail}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', paddingBottom: '16px', borderBottom: '1px solid rgba(255,255,255,.12)' }}>
-              <h2 style={{ margin: 0 }}>Order #{orderDetail.id}</h2>
-              <button className="btn ghost" onClick={closeOrderDetail}>Close</button>
-            </div>
-
-            <div style={{ marginBottom: '24px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '16px' }}>
-                <div>
-                  <p className="muted" style={{ margin: '0 0 4px', fontSize: '0.85rem' }}>Customer</p>
-                  <p><strong>{orderDetail.customer?.name}</strong></p>
-                  <p className="muted" style={{ fontSize: '0.9rem' }}>{orderDetail.customer?.email}</p>
-                  <p className="muted" style={{ fontSize: '0.9rem' }}>{orderDetail.customer?.phone}</p>
-                </div>
-                <div>
-                  <p className="muted" style={{ margin: '0 0 4px', fontSize: '0.85rem' }}>Address</p>
-                  <p className="muted" style={{ fontSize: '0.9rem' }}>
-                    {orderDetail.customer?.address}<br/>
-                    {orderDetail.customer?.city}, {orderDetail.customer?.state} {orderDetail.customer?.pin}
-                  </p>
-                </div>
-                <div>
-                  <p className="muted" style={{ margin: '0 0 4px', fontSize: '0.85rem' }}>Order Date</p>
-                  <p>{new Date(orderDetail.createdAt).toLocaleString('en-IN')}</p>
-                </div>
-                <div>
-                  <p className="muted" style={{ margin: '0 0 4px', fontSize: '0.85rem' }}>Payment</p>
-                  <p>{orderDetail.paymentMethod} · {orderDetail.paymentStatus}</p>
-                </div>
-              </div>
-
-              <div style={{ background: 'rgba(255,255,255,.05)', padding: '16px', borderRadius: '8px' }}>
-                <h4 style={{ margin: '0 0 12px' }}>Items</h4>
-                {orderDetail.items?.map(item => (
-                  <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
-                    <span>{item.name} × {item.qty}</span>
-                    <strong>{money(item.price * item.qty)}</strong>
-                  </div>
-                ))}
-                <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '12px', fontWeight: 600, fontSize: '1.1rem' }}>
-                  <span>Total</span>
-                  <span>{money(orderDetail.total)}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Status Update */}
-            <div style={{ background: 'rgba(255,255,255,.05)', padding: '20px', borderRadius: '8px' }}>
-              <h3 style={{ margin: '0 0 16px' }}>Update Order Status</h3>
-
-              <div style={{ display: 'grid', gap: '16px', marginBottom: '16px' }}>
-                <label>
-                  <span className="muted" style={{ display: 'block', marginBottom: '4px', fontSize: '0.85rem' }}>New Status</span>
-                  <select
-                    value={statusUpdate.status}
-                    onChange={(e) => setStatusUpdate(prev => ({ ...prev, status: e.target.value }))}
-                    style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid rgba(255,255,255,.2)', background: 'rgba(0,0,0,.3)', color: '#fff' }}
-                  >
-                    <option value="">Select status</option>
-                    {['New', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Refund Requested', 'Refunded'].map(s => (
-                      <option key={s} value={s} style={{ background: '#1a1a1a' }}>{s}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  <span className="muted" style={{ display: 'block', marginBottom: '4px', fontSize: '0.85rem' }}>Note (optional)</span>
-                  <textarea
-                    value={statusUpdate.note}
-                    onChange={(e) => setStatusUpdate(prev => ({ ...prev, note: e.target.value }))}
-                    rows="3"
-                    style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid rgba(255,255,255,.2)', background: 'rgba(0,0,0,.3)', color: '#fff' }}
-                  />
-                </label>
-
-                {statusUpdate.status === 'Shipped' && (
-                  <>
-                    <label>
-                      <span className="muted" style={{ display: 'block', marginBottom: '4px', fontSize: '0.85rem' }}>Tracking Number</span>
-                      <input
-                        value={statusUpdate.trackingNumber}
-                        onChange={(e) => setStatusUpdate(prev => ({ ...prev, trackingNumber: e.target.value }))}
-                        placeholder="Enter tracking number"
-                        style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid rgba(255,255,255,.2)', background: 'rgba(0,0,0,.3)', color: '#fff' }}
-                      />
-                    </label>
-
-                    <label>
-                      <span className="muted" style={{ display: 'block', marginBottom: '4px', fontSize: '0.85rem' }}>Carrier</span>
-                      <input
-                        value={statusUpdate.carrier}
-                        onChange={(e) => setStatusUpdate(prev => ({ ...prev, carrier: e.target.value }))}
-                        placeholder="e.g., BlueDart, Delhivery, India Post"
-                        style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid rgba(255,255,255,.2)', background: 'rgba(0,0,0,.3)', color: '#fff' }}
-                      />
-                    </label>
-
-                    <label>
-                      <span className="muted" style={{ display: 'block', marginBottom: '4px', fontSize: '0.85rem' }}>Estimated Delivery</span>
-                      <input
-                        type="date"
-                        value={statusUpdate.estimatedDelivery}
-                        onChange={(e) => setStatusUpdate(prev => ({ ...prev, estimatedDelivery: e.target.value }))}
-                        style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid rgba(255,255,255,.2)', background: 'rgba(0,0,0,.3)', color: '#fff' }}
-                      />
-                    </label>
-                  </>
-                )}
-
-                {statusUpdate.status === 'Cancelled' && (
-                  <label>
-                    <span className="muted" style={{ display: 'block', marginBottom: '4px', fontSize: '0.85rem' }}>Cancellation Reason</span>
-                    <textarea
-                      value={statusUpdate.note}
-                      onChange={(e) => setStatusUpdate(prev => ({ ...prev, note: e.target.value }))}
-                      rows="3"
-                      placeholder="Reason for cancellation..."
-                      style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid rgba(255,255,255,.2)', background: 'rgba(0,0,0,.3)', color: '#fff' }}
-                    />
-                  </label>
-                )}
-              </div>
-
-              <button
-                className="btn"
-                onClick={handleStatusChange}
-                disabled={saving || !statusUpdate.status}
-                style={{ opacity: saving || !statusUpdate.status ? 0.6 : 1 }}
-              >
-                {saving ? 'Saving...' : 'Update Status'}
-              </button>
-            </div>
-
-            {/* Status History */}
-            {orderDetail.statusHistory?.length > 0 && (
-              <div style={{ marginTop: '20px' }}>
-                <h3 style={{ marginBottom: '12px' }}>Status History</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {orderDetail.statusHistory.slice().reverse().map((h, i) => (
-                    <div key={i} style={{
-                      padding: '12px',
-                      background: 'rgba(255,255,255,.05)',
-                      borderRadius: '8px',
-                      borderLeft: `4px solid ${statusColors[h.status] || '#666'}`
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                        <span style={{
-                          background: statusColors[h.status] || '#666',
-                          color: '#fff',
-                          padding: '2px 8px',
-                          borderRadius: '4px',
-                          fontSize: '0.7rem',
-                          fontWeight: 600,
-                          textTransform: 'uppercase'
-                        }}>
-                          {h.status}
-                        </span>
-                        <small className="muted">
-                          {new Date(h.timestamp).toLocaleString('en-IN')} by {h.updatedBy || 'system'}
-                        </small>
-                      </div>
-                      {h.note && <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>{h.note}</p>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </main>
-  );
+  return <CategoriesPage />;
 }

@@ -8,10 +8,8 @@ import { useStore } from '../context/StoreContext.jsx';
 import { resolveAssetUrl } from '../utils/index';
 
 // Wraps every storefront route with the shared header + footer chrome.
-// Admin uses its own minimal shell (no storefront chrome).
-//
-// The cinematic splash screen plays once per page-load / manual refresh on
-// storefront routes, and skips excluded routes such as /admin and /checkout.
+// Uses a true fixed <img> background layer so it stays visible on mobile
+// and never shifts/jitters while scrolling (fixes iOS/Android background-attachment bugs).
 export default function Layout() {
   const location = useLocation();
   const { settings } = useStore();
@@ -27,19 +25,10 @@ export default function Layout() {
     <>
       {show && <SplashScreen onComplete={dismiss} />}
       {bgUrl && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: -1,
-            backgroundImage: `linear-gradient(rgba(0,0,0,.78), rgba(0,0,0,.86)), url("${bgUrl}")`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundAttachment: 'fixed',
-            pointerEvents: 'none'
-          }}
-        />
+        <div className="swah-fixed-bg" aria-hidden="true">
+          <img src={bgUrl} alt="" />
+          <div className="swah-fixed-bg__overlay" />
+        </div>
       )}
       <div className={shellClass}>
         <Header />

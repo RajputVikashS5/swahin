@@ -2,6 +2,7 @@ const express = require('express');
 const Product = require('../models/Product');
 const Review = require('../models/Review');
 const User = require('../models/User');
+const Category = require('../models/Category');
 const StoreSettings = require('../models/StoreSettings');
 const mongoose = require('mongoose');
 
@@ -117,6 +118,32 @@ router.get('/api/products', async (req, res) => {
   } catch (err) {
     console.error('/api/products error:', err);
     res.status(500).json({ error: 'Could not fetch products from database.' });
+  }
+});
+
+router.get('/api/categories', async (req, res) => {
+  try {
+    if (!isMongoConnected()) return res.json({ categories: [] });
+    const [categories, counts] = await Promise.all([
+      Category.find({ active: true }).sort({ name: 1 }).lean(),
+      Product.aggregate([
+        { $match: { status: 'active' } },
+        { $group: { _id: '$category', count: { $sum: 1 }, sampleImage: { $first: { $arrayElemAt: ['$images', 0] } } } }
+      ])
+    ]);
+    const countMap = new Map(counts.map(c => [String(c._id || '').toLowerCase(), c]));
+    const enriched = categories.map(c => {
+      const stat = countMap.get(String(c.name || '').toLowerCase());
+      return {
+        ...c,
+        productCount: stat?.count || 0,
+        image: c.image || stat?.sampleImage || ''
+      };
+    });
+    res.json({ categories: enriched });
+  } catch (err) {
+    console.error('/api/categories error:', err);
+    res.status(500).json({ error: 'Could not load categories.' });
   }
 });
 

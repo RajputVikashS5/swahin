@@ -136,13 +136,7 @@ export default function ProductDetailPage() {
 
   return (
     <main>
-      <section className="page-top">
-        <div className="breadcrumbs">
-          <Link to="/">Home</Link> / <Link to="/products">Shop</Link> / Product
-        </div>
-      </section>
-
-      <div className="product-detail" id="productDetail">
+      <div className="product-detail" id="productDetail" style={{ marginTop: '20px' }}>
         <div className="detail-gallery-wrap">
           <div className="gallery-main swah-carousel-viewport">
             <div
