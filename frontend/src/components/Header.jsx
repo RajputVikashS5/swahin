@@ -1,12 +1,57 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useStore } from '../context/StoreContext.jsx';
 
 const profileIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.4"/><path d="M5.2 20a6.8 6.8 0 0 1 13.6 0"/></svg>';
 const bagIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
 
-function CategoryTree({ gender, data, to }) {
-  const groups = data?.[gender] || {};
+function CategoryTree({ gender, categories, legacyData, onNavigate }) {
+  // Prefer live Admin-managed categories (Gender -> Category -> Subcategory)
+  const dbCats = (categories || []).filter((c) => c.gender === gender || c.gender === 'All');
+  if (dbCats.length > 0) {
+    return (
+      <div className="drawer-gender">
+        <strong>{gender.toUpperCase()}</strong>
+        {dbCats.map((cat) => {
+          const subs = Array.isArray(cat.subcategoryItems) ? cat.subcategoryItems : [];
+          return subs.length > 0 ? (
+            <details key={cat._id || cat.name}>
+              <summary>{cat.name}</summary>
+              <Link
+                className="drawer-sub"
+                to={`/products?gender=${encodeURIComponent(gender)}&category=${encodeURIComponent(cat.name)}`}
+                onClick={onNavigate}
+              >
+                All {cat.name}
+              </Link>
+              {subs.map((sub) => (
+                <Link
+                  key={sub._id || sub.name}
+                  className="drawer-sub"
+                  to={`/products?gender=${encodeURIComponent(gender)}&category=${encodeURIComponent(cat.name)}&subcategory=${encodeURIComponent(sub.name)}`}
+                  onClick={onNavigate}
+                >
+                  {sub.name}
+                </Link>
+              ))}
+            </details>
+          ) : (
+            <Link
+              key={cat._id || cat.name}
+              className="drawer-sub"
+              style={{ paddingLeft: 0 }}
+              to={`/products?gender=${encodeURIComponent(gender)}&category=${encodeURIComponent(cat.name)}`}
+              onClick={onNavigate}
+            >
+              {cat.name}
+            </Link>
+          );
+        })}
+      </div>
+    );
+  }
+
+  const groups = legacyData?.[gender] || {};
   return (
     <div className="drawer-gender">
       <strong>{gender.toUpperCase()}</strong>
@@ -14,7 +59,12 @@ function CategoryTree({ gender, data, to }) {
         <details key={group}>
           <summary>{group}</summary>
           {(groups[group] || []).map((sub) => (
-            <Link key={sub} className="drawer-sub" to={`/products?gender=${gender}&category=${group}&subcategory=${encodeURIComponent(sub)}`}>
+            <Link
+              key={sub}
+              className="drawer-sub"
+              to={`/products?gender=${encodeURIComponent(gender)}&category=${encodeURIComponent(group)}&subcategory=${encodeURIComponent(sub)}`}
+              onClick={onNavigate}
+            >
               {sub}
             </Link>
           ))}
@@ -26,9 +76,24 @@ function CategoryTree({ gender, data, to }) {
 
 export default function Header() {
   const { settings, cartCount, user, logout } = useStore();
+  const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [sessionWarning, setSessionWarning] = useState(null);
+  const [dbCategories, setDbCategories] = useState([]);
+
+  // Always close sidebar drawer on any route/query navigation
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [location.pathname, location.search]);
+
+  // Load live Gender -> Category -> Subcategory tree for the sidebar
+  useEffect(() => {
+    fetch('/api/categories')
+      .then((r) => (r.ok ? r.json() : { categories: [] }))
+      .then((d) => setDbCategories(Array.isArray(d.categories) ? d.categories : []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -167,8 +232,8 @@ export default function Header() {
           <button className="icon-btn" aria-label="Close menu" onClick={() => toggleMenu(false)}>×</button>
         </div>
         <Link to="/products" onClick={() => toggleMenu(false)}>Shop all</Link>
-        <CategoryTree gender="Men" data={settings.catalog} />
-        <CategoryTree gender="Women" data={settings.catalog} />
+        <CategoryTree gender="Men" categories={dbCategories} legacyData={settings.catalog} onNavigate={() => toggleMenu(false)} />
+        <CategoryTree gender="Women" categories={dbCategories} legacyData={settings.catalog} onNavigate={() => toggleMenu(false)} />
         <div className="drawer-help">
           <Link to="/about" onClick={() => toggleMenu(false)}>About us</Link>
           <Link to="/help" onClick={() => toggleMenu(false)}>Help centre</Link>

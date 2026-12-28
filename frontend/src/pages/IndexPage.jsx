@@ -134,40 +134,37 @@ export default function IndexPage() {
         );
       })()}
 
-      {/* ── Categories ─────────────────────────────────────────────── */}
-      {categories.length > 0 && (
-        <section className="section wrap">
-          <div className="section-head">
-            <div>
-              <span className="eyebrow">Browse by style</span>
-              <h2>SHOP BY CATEGORY</h2>
-            </div>
-            <Link className="nav-link" to="/categories">View all ↗</Link>
+      {/* ── Shop by Gender (Men / Women → Categories → Subcategories → Products) ── */}
+      <section className="section wrap">
+        <div className="section-head">
+          <div>
+            <span className="eyebrow">Browse by style</span>
+            <h2>SHOP BY CATEGORY</h2>
           </div>
-          <div className="level-grid">
-            {categories.slice(0, 6).map((c) => {
-              const img = resolveAssetUrl(c.image);
-              return (
-                <Link
-                  key={c._id || c.slug}
-                  className="level-card"
-                  to={`/products?category=${encodeURIComponent(c.name)}`}
-                >
-                  {img ? (
-                    <img loading="lazy" src={img} alt={c.name} />
-                  ) : (
-                    <div style={{ width: '100%', height: '240px', background: 'linear-gradient(135deg,#18181b,#09090b)' }} />
-                  )}
-                  <div className="level-copy">
-                    <h3>{c.name}</h3>
-                    <span>{c.productCount || 0} {c.productCount === 1 ? 'product' : 'products'} →</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
+          <Link className="nav-link" to="/categories">View all ↗</Link>
+        </div>
+        <div className="level-grid">
+          {['Men', 'Women'].map((g) => {
+            const gProds = products.filter(p => String(p.gender || '').toLowerCase() === g.toLowerCase() || String(p.gender || '').toLowerCase() === 'unisex');
+            const sampleCat = categories.find(c => c.gender === g && c.image);
+            const sampleProd = gProds.find(p => Array.isArray(p.images) && p.images[0]);
+            const img = resolveAssetUrl(sampleCat?.image || sampleProd?.images?.[0] || '');
+            return (
+              <Link key={g} className="level-card" to={`/products?gender=${encodeURIComponent(g)}`}>
+                {img ? (
+                  <img loading="lazy" src={img} alt={g} />
+                ) : (
+                  <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,#18181b,#09090b)' }} />
+                )}
+                <div className="level-copy">
+                  <h3>{g}</h3>
+                  <span>Shop {g} →</span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
       {/* ── New Drops ──────────────────────────────────────────────── */}
       <section className="section wrap">

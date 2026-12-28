@@ -210,11 +210,24 @@ export default function AdminPage() {
       .catch(() => {});
   }, []);
 
-  // Load reviews + homepage settings on demand when the Reviews tab opens
+  // Load tab data on demand whenever switching admin tabs
   useEffect(() => {
     if (activeTab === 'reviews') {
       loadReviews(1);
       loadHomeSettings();
+    } else if (activeTab === 'products') {
+      loadProducts(1);
+    } else if (activeTab === 'quarantined') {
+      loadQuarantined();
+    } else if (activeTab === 'inventory') {
+      loadInventory(1);
+    } else if (activeTab === 'admins') {
+      loadAdmins();
+      loadRoles();
+    } else if (activeTab === 'roles') {
+      loadRoles();
+    } else if (activeTab === 'audit') {
+      loadAuditLogs(1);
     }
   }, [activeTab]);
 
@@ -248,7 +261,7 @@ export default function AdminPage() {
 
   const loadProducts = useCallback(async (page = 1) => {
     try {
-      const params = new URLSearchParams({ page, limit: 20 });
+      const params = new URLSearchParams({ page, limit: 200 });
       Object.entries(productFilters).forEach(([k, v]) => v && params.set(k, v));
       const res = await api(`/api/admin/products?${params}`);
       if (res.products) {
@@ -1266,7 +1279,9 @@ function MetricCard({ title, value, icon, color = '#b6ff00' }) {
 function RecentOrders() {
   const [orders, setOrders] = useState([]);
   useEffect(() => {
-    api('/api/admin/orders/pending').then(r => r.orders && setOrders(r.orders.slice(0, 5)));
+    api('/api/admin/orders?status=New&limit=5')
+      .then(r => setOrders(Array.isArray(r.orders) ? r.orders.slice(0, 5) : []))
+      .catch(() => setOrders([]));
   }, []);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

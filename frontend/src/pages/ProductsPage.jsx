@@ -1,6 +1,78 @@
+import { useState, useRef, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext.jsx';
 import { money, toast, resolveAssetUrl } from '../utils/index';
+import '../styles/filters.css';
+
+const SORT_OPTIONS = [
+  { value: 'featured', label: 'Featured' },
+  { value: 'newest', label: 'Newest' },
+  { value: 'best', label: 'Best Selling' },
+  { value: 'low', label: 'Price: Low to High' },
+  { value: 'high', label: 'Price: High to Low' },
+];
+
+function SortDropdown({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const current = SORT_OPTIONS.find((o) => o.value === value) || SORT_OPTIONS[0];
+
+  return (
+    <div className={`swah-sort${open ? ' open' : ''}`} ref={wrapRef}>
+      <button
+        type="button"
+        className="swah-sort-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="swah-sort-label">Sort:</span>
+        <span className="swah-sort-value">{current.label}</span>
+        <svg className="swah-sort-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <ul className="swah-sort-menu" role="listbox">
+          {SORT_OPTIONS.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <li key={opt.value} role="option" aria-selected={active}>
+                <button
+                  type="button"
+                  className={`swah-sort-option${active ? ' active' : ''}`}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                >
+                  <span>{opt.label}</span>
+                  {active && <span className="swah-sort-check" aria-hidden="true">✓</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export default function ProductsPage() {
   const { products: allItems, loading, addToCart: storeAddToCart } = useStore();
@@ -13,11 +85,25 @@ export default function ProductsPage() {
   const q = searchParams.get('q');
   const sort = searchParams.get('sort') || 'featured';
 
+  // Build real dynamic filter lists from active products
+  const dynamicCategories = [...new Set(allItems.map((p) => String(p.category || '').trim()).filter(Boolean))].sort();
+  const dynamicSubcategories = [
+    ...new Set(
+      allItems
+        .filter((p) => !category || String(p.category || '').toLowerCase() === category.toLowerCase())
+        .map((p) => String(p.subcategory || '').trim())
+        .filter(Boolean)
+    ),
+  ].sort();
+
   // Derive the filtered/sorted list from allItems + current query params.
   let items = allItems.filter((p) => {
     if (category && String(p.category).toLowerCase() !== category.toLowerCase()) return false;
     if (subcategory && String(p.subcategory).toLowerCase() !== subcategory.toLowerCase()) return false;
-    if (gender && String(p.gender).toLowerCase() !== gender.toLowerCase()) return false;
+    if (gender && gender !== 'All') {
+      const pg = String(p.gender || '').toLowerCase();
+      if (pg !== gender.toLowerCase() && pg !== 'unisex') return false;
+    }
     if (type && String(p.productType || '').toLowerCase() !== type.toLowerCase()) return false;
     if (q) {
       const ql = q.toLowerCase();
@@ -35,12 +121,28 @@ export default function ProductsPage() {
   if (sort === 'best')
     items = [...items.filter((p) => (p.badges || []).includes('Bestseller')), ...items.filter((p) => !(p.badges || []).includes('Bestseller'))];
 
+  const updateParam = (key, value) => {
+    const params = new URLSearchParams(searchParams);
+    if (!value) params.delete(key);
+    else params.set(key, value);
+    if (key === 'category') params.delete('subcategory');
+    setSearchParams(params, { replace: true });
+  };
+
+  const clearFilters = () => {
+    const params = new URLSearchParams();
+    if (sort !== 'featured') params.set('sort', sort);
+    setSearchParams(params, { replace: true });
+  };
+
   const setSort = (value) => {
     const params = new URLSearchParams(searchParams);
     if (value === 'featured') params.delete('sort');
     else params.set('sort', value);
     setSearchParams(params, { replace: true });
   };
+
+  const hasFilters = Boolean(category || subcategory || gender || type || q);
 
   const addToCart = async (p) => {
     try {
@@ -72,46 +174,97 @@ export default function ProductsPage() {
         <p className="muted" id="listingSubtitle">{subtitle}</p>
       </section>
 
-      <div className="toolbar">
-        <span className="muted" id="resultCount">{items.length} products</span>
-        <select
-          id="sortSelect"
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-        >
-          <option value="featured">Featured</option>
-          <option value="newest">Newest</option>
-          <option value="best">Best Selling</option>
-          <option value="low">Price: Low to High</option>
-          <option value="high">Price: High to Low</option>
-        </select>
+      <div className="toolbar swah-toolbar">
+        <span className="swah-result-pill" id="resultCount">
+          <strong>{items.length}</strong> {items.length === 1 ? 'product' : 'products'}
+        </span>
+        <SortDropdown value={sort} onChange={setSort} />
       </div>
 
       <div className="listing-layout">
-        <aside className="filters" id="filters">
-          <h3>FILTERS</h3>
-          <div className="filter-group">
-            <strong>Category</strong>
-            {['Clothing', 'Accessories'].map((c) => (
-              <label key={c}>
-                <input
-                  type="checkbox"
-                  checked={category?.toLowerCase() === c.toLowerCase()}
-                  onChange={(e) => {
-                    const params = new URLSearchParams(searchParams);
-                    if (e.target.checked) params.set('category', c);
-                    else params.delete('category');
-                    setSearchParams(params);
-                  }}
-                />{' '}
-                {c}
-              </label>
-            ))}
+        <aside className="filters swah-filters-card" id="filters">
+          <div className="swah-filters-head">
+            <h3>FILTERS</h3>
+            {hasFilters && (
+              <button type="button" className="swah-filters-clear" onClick={clearFilters}>
+                Clear all
+              </button>
+            )}
           </div>
+
+          <div className="swah-filter-group">
+            <span className="swah-filter-title">Gender</span>
+            <div className="swah-filter-pills">
+              {['All', 'Men', 'Women'].map((g) => {
+                const active = g === 'All' ? !gender : String(gender).toLowerCase() === g.toLowerCase();
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    className={`swah-filter-pill${active ? ' active' : ''}`}
+                    onClick={() => updateParam('gender', g === 'All' ? '' : g)}
+                  >
+                    {g}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {dynamicCategories.length > 0 && (
+            <div className="swah-filter-group">
+              <span className="swah-filter-title">Category</span>
+              <div className="swah-filter-pills">
+                {dynamicCategories.map((c) => {
+                  const active = Boolean(category && category.toLowerCase() === c.toLowerCase());
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      className={`swah-filter-pill${active ? ' active' : ''}`}
+                      onClick={() => updateParam('category', active ? '' : c)}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {dynamicSubcategories.length > 0 && (
+            <div className="swah-filter-group">
+              <span className="swah-filter-title">Subcategory</span>
+              <div className="swah-filter-pills">
+                {dynamicSubcategories.map((sub) => {
+                  const active = Boolean(subcategory && subcategory.toLowerCase() === sub.toLowerCase());
+                  return (
+                    <button
+                      key={sub}
+                      type="button"
+                      className={`swah-filter-pill${active ? ' active' : ''}`}
+                      onClick={() => updateParam('subcategory', active ? '' : sub)}
+                    >
+                      {sub}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </aside>
 
         <div className="product-grid" id="listingProducts">
-          {items.length === 0 && <div className="empty">No products found. Try changing your filters.</div>}
+          {items.length === 0 && (
+            <div className="empty">
+              <p style={{ margin: '0 0 12px' }}>No products found matching your filters.</p>
+              {hasFilters && (
+                <button type="button" className="btn small ghost" onClick={clearFilters}>
+                  Reset filters
+                </button>
+              )}
+            </div>
+          )}
           {items.map((p) => {
             const images = (Array.isArray(p.images) ? p.images : []).filter(Boolean);
             const src = resolveAssetUrl(images[0]) || '/assets/banners/hero-banner.jpg';

@@ -124,22 +124,68 @@ router.get('/api/products', async (req, res) => {
 router.get('/api/categories', async (req, res) => {
   try {
     if (!isMongoConnected()) return res.json({ categories: [] });
-    const [categories, counts] = await Promise.all([
-      Category.find({ active: true }).sort({ name: 1 }).lean(),
+    const genderFilter = String(req.query.gender || '').trim();
+    const catQuery = { active: true };
+    if (genderFilter && ['Men', 'Women', 'Unisex'].includes(genderFilter)) {
+      catQuery.gender = { $in: [genderFilter, 'All', 'Unisex'] };
+    }
+
+    const prodMatch = { status: 'active' };
+    if (genderFilter && ['Men', 'Women', 'Unisex'].includes(genderFilter)) {
+      prodMatch.gender = { $in: [genderFilter, 'Unisex'] };
+    }
+
+    const [categories, catCounts, subCounts] = await Promise.all([
+      Category.find(catQuery).sort({ name: 1 }).lean(),
       Product.aggregate([
-        { $match: { status: 'active' } },
+        { $match: prodMatch },
         { $group: { _id: '$category', count: { $sum: 1 }, sampleImage: { $first: { $arrayElemAt: ['$images', 0] } } } }
+      ]),
+      Product.aggregate([
+        { $match: prodMatch },
+        {
+          $group: {
+            _id: { category: '$category', subcategory: '$subcategory' },
+            count: { $sum: 1 },
+            sampleImage: { $first: { $arrayElemAt: ['$images', 0] } }
+          }
+        }
       ])
     ]);
-    const countMap = new Map(counts.map(c => [String(c._id || '').toLowerCase(), c]));
+
+    const catCountMap = new Map(catCounts.map(c => [String(c._id || '').toLowerCase(), c]));
+    const subCountMap = new Map(
+      subCounts.map(s => [
+        `${String(s._id?.category || '').toLowerCase()}::${String(s._id?.subcategory || '').toLowerCase()}`,
+        s
+      ])
+    );
+
     const enriched = categories.map(c => {
-      const stat = countMap.get(String(c.name || '').toLowerCase());
+      const catKey = String(c.name || '').toLowerCase();
+      const stat = catCountMap.get(catKey);
+      const rawSubs = Array.isArray(c.subcategoryItems) && c.subcategoryItems.length > 0
+        ? c.subcategoryItems.filter(s => s.active !== false)
+        : (c.subcategories || []).map(name => ({ name, slug: String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-'), image: '', active: true }));
+
+      const subcategoryItems = rawSubs.map(sub => {
+        const subKey = `${catKey}::${String(sub.name || '').toLowerCase()}`;
+        const subStat = subCountMap.get(subKey);
+        return {
+          ...sub,
+          productCount: subStat?.count || 0,
+          image: sub.image || subStat?.sampleImage || ''
+        };
+      });
+
       return {
         ...c,
         productCount: stat?.count || 0,
-        image: c.image || stat?.sampleImage || ''
+        image: c.image || stat?.sampleImage || '',
+        subcategoryItems
       };
     });
+
     res.json({ categories: enriched });
   } catch (err) {
     console.error('/api/categories error:', err);

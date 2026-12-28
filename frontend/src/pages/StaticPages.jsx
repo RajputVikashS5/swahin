@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { money, resolveAssetUrl } from '../utils/index';
 
 export function OrderSuccessPage() {
@@ -268,78 +268,199 @@ export function LighterCasesPage() {
 }
 
 export function CategoriesPage() {
+  const [searchParams] = useSearchParams();
+  const gender = searchParams.get('gender') || '';
+  const selectedCategory = searchParams.get('category') || '';
+
   const [categories, setCategories] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      setLoading(true);
       try {
-        const res = await fetch('/api/categories');
-        const data = res.ok ? await res.json() : { categories: [] };
-        if (data.categories && data.categories.length > 0) {
-          if (!cancelled) setCategories(data.categories);
-          return;
-        }
-        // Fallback: derive real categories from active products (never demo data)
-        const pRes = await fetch('/api/products');
+        const qs = gender ? `?gender=${encodeURIComponent(gender)}` : '';
+        const [catRes, pRes] = await Promise.all([
+          fetch(`/api/categories${qs}`),
+          fetch('/api/products')
+        ]);
+        const catData = catRes.ok ? await catRes.json() : { categories: [] };
         const products = pRes.ok ? await pRes.json() : [];
-        const map = new Map();
-        for (const p of products) {
-          const name = String(p.category || '').trim();
-          if (!name) continue;
-          const existing = map.get(name.toLowerCase());
-          if (existing) {
-            existing.productCount += 1;
-          } else {
-            map.set(name.toLowerCase(), {
-              _id: name,
-              name,
-              slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-              productCount: 1,
-              image: (Array.isArray(p.images) ? p.images.find(Boolean) : '') || ''
-            });
-          }
+        if (!cancelled) {
+          setAllProducts(products);
+          setCategories(Array.isArray(catData.categories) ? catData.categories : []);
         }
-        if (!cancelled) setCategories([...map.values()]);
       } catch {
-        if (!cancelled) setCategories([]);
+        if (!cancelled) {
+          setCategories([]);
+          setAllProducts([]);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [gender]);
 
+  // Step 1: No gender selected → Show Men & Women
+  if (!gender) {
+    const genders = ['Men', 'Women'];
+    return (
+      <main className="wrap page-top">
+        <span className="eyebrow">Step 1 · Collections</span>
+        <h1>SHOP BY GENDER</h1>
+        <div className="level-grid" style={{ marginTop: '20px' }}>
+          {genders.map((g) => {
+            const gProds = allProducts.filter(p => String(p.gender || '').toLowerCase() === g.toLowerCase() || String(p.gender || '').toLowerCase() === 'unisex');
+            const sampleCat = categories.find(c => c.gender === g && c.image);
+            const img = resolveAssetUrl(sampleCat?.image || gProds.find(p => p.images?.[0])?.images?.[0] || '');
+            return (
+              <Link key={g} className="level-card" to={`/categories?gender=${encodeURIComponent(g)}`}>
+                {img ? (
+                  <img loading="lazy" src={img} alt={g} />
+                ) : (
+                  <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,#18181b,#09090b)' }} />
+                )}
+                <div className="level-copy">
+                  <h2>{g}</h2>
+                  <span>{gProds.length} {gProds.length === 1 ? 'product' : 'products'} →</span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </main>
+    );
+  }
+
+  // Build effective categories list (DB categories, or derived from real products if none created yet)
+  const effectiveCategories = categories.length > 0 ? categories : (() => {
+    const map = new Map();
+    for (const p of allProducts) {
+      const pg = String(p.gender || '').toLowerCase();
+      if (pg && pg !== 'unisex' && pg !== gender.toLowerCase()) continue;
+      const name = String(p.category || '').trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      const existing = map.get(key);
+      if (existing) {
+        existing.productCount += 1;
+        if (p.subcategory && !existing.subcategoryItems.some(s => s.name.toLowerCase() === p.subcategory.toLowerCase())) {
+          existing.subcategoryItems.push({
+            name: p.subcategory,
+            slug: p.subcategory.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            image: p.images?.[0] || '',
+            productCount: 1
+          });
+        }
+      } else {
+        map.set(key, {
+          _id: name,
+          name,
+          slug: key.replace(/[^a-z0-9]+/g, '-'),
+          gender,
+          productCount: 1,
+          image: p.images?.[0] || '',
+          subcategoryItems: p.subcategory ? [{
+            name: p.subcategory,
+            slug: p.subcategory.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            image: p.images?.[0] || '',
+            productCount: 1
+          }] : []
+        });
+      }
+    }
+    return [...map.values()];
+  })();
+
+  // Step 3: Gender + Category selected → Show Subcategories (e.g. Tee, Jeans, Ring, Chain)
+  if (selectedCategory) {
+    const catObj = effectiveCategories.find(c => String(c.name).toLowerCase() === selectedCategory.toLowerCase());
+    const subs = Array.isArray(catObj?.subcategoryItems) ? catObj.subcategoryItems : [];
+    return (
+      <main className="wrap page-top">
+        <span className="eyebrow">{gender} · {selectedCategory}</span>
+        <h1>{selectedCategory.toUpperCase()}</h1>
+        {loading ? (
+          <p className="muted" style={{ padding: '24px 0' }}>Loading subcategories...</p>
+        ) : subs.length === 0 ? (
+          <div style={{ padding: '24px 0' }}>
+            <p className="muted" style={{ marginBottom: '16px' }}>No subcategories added yet under {selectedCategory}.</p>
+            <Link className="btn" to={`/products?gender=${encodeURIComponent(gender)}&category=${encodeURIComponent(selectedCategory)}`}>
+              View all {selectedCategory} products →
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="level-grid" style={{ marginTop: '20px' }}>
+              {subs.map((s) => {
+                const img = resolveAssetUrl(s.image || catObj?.image || '');
+                return (
+                  <Link
+                    key={s._id || s.slug || s.name}
+                    className="level-card"
+                    to={`/products?gender=${encodeURIComponent(gender)}&category=${encodeURIComponent(selectedCategory)}&subcategory=${encodeURIComponent(s.name)}`}
+                  >
+                    {img ? (
+                      <img loading="lazy" src={img} alt={s.name} />
+                    ) : (
+                      <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,#18181b,#09090b)' }} />
+                    )}
+                    <div className="level-copy">
+                      <h2>{s.name}</h2>
+                      <span>{s.productCount ? `${s.productCount} products →` : 'View products →'}</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+            <div style={{ marginTop: '20px' }}>
+              <Link className="btn ghost small" to={`/products?gender=${encodeURIComponent(gender)}&category=${encodeURIComponent(selectedCategory)}`}>
+                View all {gender} {selectedCategory} →
+              </Link>
+            </div>
+          </>
+        )}
+      </main>
+    );
+  }
+
+  // Step 2: Gender selected → Show Categories (e.g. Clothing, Accessories)
   return (
     <main className="wrap page-top">
-      <span className="eyebrow">Collections</span>
-      <h1>CATEGORIES</h1>
+      <span className="eyebrow">{gender} · Step 2</span>
+      <h1>{gender.toUpperCase()} CATEGORIES</h1>
       {loading ? (
         <p className="muted" style={{ padding: '24px 0' }}>Loading categories...</p>
-      ) : categories.length === 0 ? (
-        <div style={{ padding: '32px 0' }}>
-          <p className="muted" style={{ marginBottom: '16px' }}>No categories have been added yet.</p>
-          <Link className="btn" to="/products">View all products</Link>
+      ) : effectiveCategories.length === 0 ? (
+        <div style={{ padding: '24px 0' }}>
+          <p className="muted" style={{ marginBottom: '16px' }}>No categories added under {gender} yet.</p>
+          <Link className="btn" to={`/products?gender=${encodeURIComponent(gender)}`}>View all {gender} products</Link>
         </div>
       ) : (
         <div className="level-grid" style={{ marginTop: '20px' }}>
-          {categories.map((c) => {
+          {effectiveCategories.map((c) => {
             const img = resolveAssetUrl(c.image);
+            const hasSubs = Array.isArray(c.subcategoryItems) && c.subcategoryItems.length > 0;
+            const target = hasSubs
+              ? `/categories?gender=${encodeURIComponent(gender)}&category=${encodeURIComponent(c.name)}`
+              : `/products?gender=${encodeURIComponent(gender)}&category=${encodeURIComponent(c.name)}`;
             return (
-              <Link
-                key={c._id || c.slug}
-                className="level-card"
-                to={`/products?category=${encodeURIComponent(c.name)}`}
-              >
+              <Link key={c._id || c.slug || c.name} className="level-card" to={target}>
                 {img ? (
                   <img loading="lazy" src={img} alt={c.name} />
                 ) : (
-                  <div style={{ width: '100%', height: '300px', background: 'linear-gradient(135deg,#18181b,#09090b)' }} />
+                  <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,#18181b,#09090b)' }} />
                 )}
                 <div className="level-copy">
                   <h2>{c.name}</h2>
-                  <span>{c.productCount || 0} {c.productCount === 1 ? 'product' : 'products'} →</span>
+                  <span>
+                    {hasSubs
+                      ? `${c.subcategoryItems.length} subcategories →`
+                      : `${c.productCount || 0} products →`}
+                  </span>
                 </div>
               </Link>
             );

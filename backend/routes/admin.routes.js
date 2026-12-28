@@ -29,18 +29,22 @@ router.get('/products', requirePermission('products.read'), async (req, res) => 
     if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
 
     const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const limit = Math.min(500, Math.max(1, parseInt(req.query.limit) || 100));
     const skip = (page - 1) * limit;
 
     const filter = {};
     if (req.query.status) filter.status = req.query.status;
-    if (req.query.category) filter.category = req.query.category;
+    if (req.query.category) filter.category = new RegExp('^' + escapeRegex(req.query.category) + '$', 'i');
+    if (req.query.subcategory) filter.subcategory = new RegExp('^' + escapeRegex(req.query.subcategory) + '$', 'i');
+    if (req.query.gender && req.query.gender !== 'All') filter.gender = new RegExp('^' + escapeRegex(req.query.gender) + '$', 'i');
     if (req.query.q) {
       const safeQ = escapeRegex(req.query.q);
       filter.$or = [
         { name: new RegExp(safeQ, 'i') },
         { description: new RegExp(safeQ, 'i') },
-        { category: new RegExp(safeQ, 'i') }
+        { category: new RegExp(safeQ, 'i') },
+        { subcategory: new RegExp(safeQ, 'i') },
+        { id: new RegExp(safeQ, 'i') }
       ];
     }
 
@@ -64,8 +68,15 @@ router.get('/products', requirePermission('products.read'), async (req, res) => 
         id: p.id,
         name: p.name,
         slug: p.slug,
+        description: p.description || '',
+        brand: p.brand || 'SWAH.IN',
         category: p.category,
-        subcategory: p.subcategory,
+        subcategory: p.subcategory || '',
+        productType: p.productType || '',
+        gender: p.gender || 'Unisex',
+        tags: p.tags || [],
+        images: (p.images || []).filter(Boolean),
+        primaryImage: p.primaryImage || (p.images || []).filter(Boolean)[0] || '',
         price: p.price,
         originalPrice: p.originalPrice,
         stockQuantity: p.stockQuantity,
@@ -999,6 +1010,68 @@ router.delete('/categories/:id', requireAdmin, async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Could not delete category' });
+  }
+});
+
+// ---- Subcategory CRUD inside a Category ----
+router.post('/categories/:id/subcategories', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const cat = await Category.findById(req.params.id);
+    if (!cat) return res.status(404).json({ error: 'Category not found.' });
+    const name = String(req.body?.name || '').trim();
+    if (!name) return res.status(400).json({ error: 'Subcategory name is required.' });
+    const slug = String(req.body?.slug || name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if ((cat.subcategoryItems || []).some(s => String(s.name).toLowerCase() === name.toLowerCase())) {
+      return res.status(409).json({ error: `Subcategory "${name}" already exists in ${cat.name}.` });
+    }
+    cat.subcategoryItems.push({
+      name,
+      slug,
+      image: String(req.body?.image || '').trim(),
+      description: String(req.body?.description || '').trim(),
+      active: req.body?.active !== false
+    });
+    await cat.save();
+    res.status(201).json({ ok: true, category: cat });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Could not add subcategory' });
+  }
+});
+
+router.patch('/categories/:id/subcategories/:subId', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const cat = await Category.findById(req.params.id);
+    if (!cat) return res.status(404).json({ error: 'Category not found.' });
+    const sub = cat.subcategoryItems.id(req.params.subId);
+    if (!sub) return res.status(404).json({ error: 'Subcategory not found.' });
+    if (req.body?.name !== undefined) sub.name = String(req.body.name).trim();
+    if (req.body?.slug !== undefined) {
+      sub.slug = String(req.body.slug).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+    if (req.body?.image !== undefined) sub.image = String(req.body.image).trim();
+    if (req.body?.description !== undefined) sub.description = String(req.body.description).trim();
+    if (req.body?.active !== undefined) sub.active = Boolean(req.body.active);
+    await cat.save();
+    res.json({ ok: true, category: cat });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Could not update subcategory' });
+  }
+});
+
+router.delete('/categories/:id/subcategories/:subId', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const cat = await Category.findById(req.params.id);
+    if (!cat) return res.status(404).json({ error: 'Category not found.' });
+    const sub = cat.subcategoryItems.id(req.params.subId);
+    if (!sub) return res.status(404).json({ error: 'Subcategory not found.' });
+    sub.deleteOne();
+    await cat.save();
+    res.json({ ok: true, category: cat });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Could not delete subcategory' });
   }
 });
 

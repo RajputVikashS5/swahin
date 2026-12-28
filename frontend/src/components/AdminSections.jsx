@@ -114,29 +114,26 @@ export function AdminOrdersTab() {
     setSaving(true);
     try {
       await api(`/api/admin/orders/${selected.id}/status`, {
-        method: 'PUT',
+        method: 'PATCH',
         body: JSON.stringify({
           status: statusForm.status,
-          note: statusForm.note,
-          trackingNumber: statusForm.trackingNumber,
-          carrier: statusForm.carrier
+          note: statusForm.note
         })
       });
+      if (statusForm.trackingNumber?.trim() || statusForm.carrier?.trim()) {
+        await api(`/api/admin/orders/${selected.id}/shipment`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            trackingNumber: statusForm.trackingNumber.trim(),
+            carrier: statusForm.carrier.trim()
+          })
+        });
+      }
       toast(`Order #${selected.id} updated to ${statusForm.status}`);
       setSelected(null);
       loadOrders(page);
     } catch (e) {
-      try {
-        await api(`/api/admin/orders/${selected.id}/status`, {
-          method: 'PATCH',
-          body: JSON.stringify({ status: statusForm.status, note: statusForm.note })
-        });
-        toast(`Order #${selected.id} updated to ${statusForm.status}`);
-        setSelected(null);
-        loadOrders(page);
-      } catch (err2) {
-        toast(err2.message || e.message || 'Could not update order');
-      }
+      toast(e.message || 'Could not update order');
     } finally {
       setSaving(false);
     }
