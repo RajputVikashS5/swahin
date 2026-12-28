@@ -217,7 +217,7 @@ async function recalculateCart(cart) {
       const freeAbove = settings?.freeShippingAbove !== undefined && settings?.freeShippingAbove !== null
         ? Number(settings.freeShippingAbove)
         : 1999;
-      const defaultCharge = Number(settings?.shippingCost ?? 99);
+      const defaultCharge = Number(settings?.shippingCost ?? 50);
       const subtotalRupees = subtotal / 100;
       const activeCoupon = couponInfo ? await Coupon.findOne({ code: couponInfo.code, active: true }).lean() : null;
       const freeByCoupon = Boolean(activeCoupon && (activeCoupon.type === 'free_shipping' || activeCoupon.freeShippingEligible));

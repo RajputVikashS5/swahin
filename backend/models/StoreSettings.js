@@ -15,7 +15,7 @@ const storeSettingsSchema = new mongoose.Schema(
     catalog: { type: Mixed, default: {} },
     catalogImages: { type: Mixed, default: {} },
     catalogTypes: { type: Mixed, default: {} },
-    shippingCost: { type: Number, default: 99 },
+    shippingCost: { type: Number, default: 50 },
     currency: { type: String, default: 'INR' },
     locale: { type: String, default: 'en-IN' },
 

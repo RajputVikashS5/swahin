@@ -148,6 +148,108 @@ main > .product-detail {
   display: none !important;
 }
 
+/* ── Compact Category Containers (Homepage + /categories) ─────── */
+.level-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+  gap: 16px !important;
+}
+
+.level-card {
+  position: relative !important;
+  display: block !important;
+  height: 190px !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: #101015 !important;
+  text-decoration: none !important;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.level-card:hover {
+  transform: translateY(-3px) !important;
+  border-color: rgba(182, 255, 0, 0.55) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+}
+
+.level-card img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+  transition: transform 0.4s ease !important;
+}
+
+.level-card:hover img {
+  transform: scale(1.06) !important;
+}
+
+.level-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.48) 55%, rgba(0, 0, 0, 0.88) 100%);
+  pointer-events: none;
+}
+
+.level-copy {
+  position: absolute !important;
+  inset: auto 0 0 0 !important;
+  z-index: 2 !important;
+  padding: 14px !important;
+}
+
+.level-copy h2,
+.level-copy h3 {
+  margin: 0 0 3px !important;
+  font-size: 1.05rem !important;
+  line-height: 1.2 !important;
+  color: #fff !important;
+}
+
+.level-copy span {
+  font-size: 0.78rem !important;
+  color: #b6ff00 !important;
+  font-weight: 500 !important;
+}
+
+@media (max-width: 900px) {
+  .level-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .level-card {
+    height: 165px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .level-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .level-card {
+    height: 140px !important;
+    border-radius: 12px !important;
+  }
+
+  .level-copy {
+    padding: 10px 11px !important;
+  }
+
+  .level-copy h2,
+  .level-copy h3 {
+    font-size: 0.92rem !important;
+  }
+
+  .level-copy span {
+    font-size: 0.72rem !important;
+  }
+}
+
 /* ── Desktop & Shared Cart Row Layout (prevents price/Remove/+ overlap) ── */
 .cart-row {
   display: flex;
@@ -665,7 +767,23 @@ main > .product-detail {
     min-width: 0 !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 10px !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+  }
+
+  .cart-row-info {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+  }
+
+  .cart-row-info h3 {
+    font-size: 0.98rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .cart-row-info p {
+    margin: 2px 0 0 !important;
+    font-size: 0.82rem !important;
   }
 
   .cart-row-controls {
@@ -678,27 +796,31 @@ main > .product-detail {
 
   .cart-qty-group {
     display: flex !important;
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
     gap: 6px !important;
   }
 
   .cart-qty-group .chip {
-    min-height: 36px !important;
-    padding: 6px 11px !important;
-    font-size: 0.8rem !important;
+    min-height: 32px !important;
+    padding: 5px 10px !important;
+    font-size: 0.78rem !important;
   }
 
   .cart-qty-val {
-    min-width: 22px;
+    min-width: 20px;
     text-align: center;
     font-weight: 600;
+    font-size: 0.9rem;
   }
 
   .cart-row .cart-price {
     font-size: 1rem !important;
     font-weight: 700 !important;
-    color: #fff !important;
+    color: #b6ff00 !important;
+    text-align: left !important;
+    min-width: 0 !important;
+    margin: 0 !important;
   }
 
   .form-card,

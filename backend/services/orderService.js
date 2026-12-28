@@ -63,7 +63,7 @@ async function buildOrderQuote(items, customer, coupon) {
 
   // Shipping (from StoreSettings singleton + ShippingRule collection)
   const settings = await StoreSettings.findOne().lean();
-  let shipping = 99;
+  let shipping = 50;
   const freeAbove = settings?.freeShippingAbove !== undefined && settings?.freeShippingAbove !== null
     ? Number(settings.freeShippingAbove)
     : 1999;
@@ -77,7 +77,7 @@ async function buildOrderQuote(items, customer, coupon) {
       .sort((a, b) => String(b.prefix).length - String(a.prefix).length)[0];
     const fallback = rules.find((r) => !r.prefix);
     const rule = matched || fallback;
-    const defaultCharge = Number(settings?.shippingCost ?? 99);
+    const defaultCharge = Number(settings?.shippingCost ?? 50);
     shipping = Number(rule?.charge ?? defaultCharge);
   }
 
