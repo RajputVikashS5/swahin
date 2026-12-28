@@ -179,7 +179,8 @@ export default function AdminPage() {
   // Inventory
   const [inventory, setInventory] = useState([]);
   const [inventoryPage, setInventoryPage] = useState(1);
-  const [inventoryFilters, setInventoryFilters] = useState({ status: '', category: '', q: '' });
+  const [inventoryFilters, setInventoryFilters] = useState({ status: '', category: '', q: '', threshold: 5 });
+  const [restockModal, setRestockModal] = useState({ open: false, product: null, sku: '', mode: 'add', quantity: '10' });
 
   // Admin Users & Roles
   const [admins, setAdmins] = useState([]);
@@ -494,16 +495,33 @@ export default function AdminPage() {
     }
   };
 
-  // Inventory actions
-  const handleRestock = async (productId) => {
-    const qty = prompt('Enter restock quantity:');
-    if (!qty || isNaN(qty)) return;
+  // Inventory actions — open sleek Restock dialog instead of native prompt()
+  const openRestockModal = (product) => {
+    const firstSku = product?.variants?.[0]?.sku || '';
+    setRestockModal({ open: true, product, sku: firstSku, mode: 'add', quantity: '10' });
+  };
+
+  const handleRestockSubmit = async () => {
+    const product = restockModal.product;
+    if (!product) return;
+    const qty = parseInt(restockModal.quantity, 10);
+    if (isNaN(qty) || (restockModal.mode === 'add' ? qty <= 0 : qty < 0)) {
+      toast(restockModal.mode === 'add' ? 'Enter a positive quantity to add' : 'Enter a valid stock quantity (0 or more)');
+      return;
+    }
+    setSaving(true);
     try {
-      await api(`/api/admin/products/${productId}/restock`, { method: 'POST', body: JSON.stringify({ quantity: parseInt(qty) }) });
-      toast('Restocked');
-      loadProducts(productPage);
+      const res = await api(`/api/admin/products/${product.id}/restock`, {
+        method: 'POST',
+        body: JSON.stringify({ quantity: qty, mode: restockModal.mode, sku: restockModal.sku })
+      });
+      toast(`Stock updated to ${res.product?.stockQuantity ?? qty}`);
+      setRestockModal({ open: false, product: null, sku: '', mode: 'add', quantity: '10' });
+      await Promise.all([loadInventory(inventoryPage), loadProducts(productPage)]);
     } catch (e) {
       toast(e.message || 'Restock failed');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -856,7 +874,7 @@ export default function AdminPage() {
                 return <span style={{ color: avail <= 0 ? '#f44336' : avail < 5 ? '#FF9800' : '#4CAF50' }}>{avail}</span>;
               }},
               { key: 'actions', header: 'Actions', render: (v, r) => (
-                <button className="btn small" onClick={() => handleRestock(r.id)}>Restock</button>
+                <button className="btn small" onClick={() => openRestockModal(r)}>Restock</button>
               )}
             ]}
             data={inventory}
@@ -1240,6 +1258,148 @@ export default function AdminPage() {
           </div>
         </div>
       </Modal>
+
+      {/* Restock Product Dialog */}
+      <Modal
+        open={restockModal.open}
+        onClose={() => setRestockModal({ open: false, product: null, sku: '', mode: 'add', quantity: '10' })}
+        title="Restock Inventory"
+        size="medium"
+      >
+        {restockModal.product && (() => {
+          const p = restockModal.product;
+          const variants = Array.isArray(p.variants) ? p.variants : [];
+          const activeVar = variants.length > 0
+            ? (variants.find(v => v.sku === restockModal.sku) || variants[0])
+            : null;
+          const curStock = activeVar ? (Number(activeVar.stock) || 0) : (Number(p.stockQuantity) || 0);
+          const curReserved = activeVar ? (Number(activeVar.reserved) || 0) : (Number(p.reservedQuantity) || 0);
+          const curAvail = Math.max(0, curStock - curReserved);
+          const parsedQty = parseInt(restockModal.quantity, 10);
+          const safeQty = Number.isFinite(parsedQty) ? parsedQty : 0;
+          const newStock = restockModal.mode === 'set' ? Math.max(0, safeQty) : Math.max(0, curStock + safeQty);
+          const newAvail = Math.max(0, newStock - curReserved);
+          const img = p.images?.[0] || p.primaryImage || '';
+
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Product Summary Header */}
+              <div style={{ display: 'flex', gap: '14px', alignItems: 'center', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.1)' }}>
+                {img ? (
+                  <img src={resolveAssetUrl(img)} alt={p.name} style={{ width: '58px', height: '58px', borderRadius: '10px', objectFit: 'cover', flexShrink: 0 }} />
+                ) : (
+                  <div style={{ width: '58px', height: '58px', borderRadius: '10px', background: '#1c1c24', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: '1.2rem' }}>📦</div>
+                )}
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <strong style={{ fontSize: '1.05rem', color: '#fff', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</strong>
+                  <div className="muted" style={{ fontSize: '0.8rem', marginTop: '2px' }}>
+                    {p.category || 'Uncategorized'}{p.subcategory ? ` / ${p.subcategory}` : ''} · ID: {p.id}
+                  </div>
+                  {p.price !== undefined && <div style={{ color: '#b6ff00', fontWeight: 700, fontSize: '0.88rem', marginTop: '2px' }}>{money(p.price)}</div>}
+                </div>
+              </div>
+
+              {/* Current Inventory Metrics */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                <div style={{ padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,.04)', textAlign: 'center', border: '1px solid rgba(255,255,255,.08)' }}>
+                  <div className="muted" style={{ fontSize: '0.72rem', textTransform: 'uppercase' }}>On Hand</div>
+                  <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#fff', marginTop: '2px' }}>{curStock}</div>
+                </div>
+                <div style={{ padding: '12px', borderRadius: '10px', background: 'rgba(255,152,0,.08)', textAlign: 'center', border: '1px solid rgba(255,152,0,.22)' }}>
+                  <div className="muted" style={{ fontSize: '0.72rem', textTransform: 'uppercase' }}>Reserved</div>
+                  <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#FF9800', marginTop: '2px' }}>{curReserved}</div>
+                </div>
+                <div style={{ padding: '12px', borderRadius: '10px', background: curAvail <= 0 ? 'rgba(244,67,54,.08)' : 'rgba(76,175,80,.08)', textAlign: 'center', border: `1px solid ${curAvail <= 0 ? 'rgba(244,67,54,.25)' : 'rgba(76,175,80,.25)'}` }}>
+                  <div className="muted" style={{ fontSize: '0.72rem', textTransform: 'uppercase' }}>Available</div>
+                  <div style={{ fontSize: '1.35rem', fontWeight: 700, color: curAvail <= 0 ? '#ff6b6b' : '#6ee787', marginTop: '2px' }}>{curAvail}</div>
+                </div>
+              </div>
+
+              {/* Variant Selector */}
+              {variants.length > 0 && (
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.82rem', color: '#cfcfd8', fontWeight: 600 }}>Variant (Size / Color / SKU)</label>
+                  <select
+                    value={restockModal.sku || variants[0]?.sku || ''}
+                    onChange={e => setRestockModal(prev => ({ ...prev, sku: e.target.value }))}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,.2)', background: '#16161d', color: '#fff' }}
+                  >
+                    {variants.map(v => (
+                      <option key={v.sku} value={v.sku}>
+                        {[v.size, v.color].filter(Boolean).join(' / ') || v.sku} — On hand: {v.stock || 0} (Reserved: {v.reserved || 0})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Mode Toggle: Add vs Set Exact */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <button
+                  type="button"
+                  className={`btn small ${restockModal.mode === 'add' ? '' : 'ghost'}`}
+                  onClick={() => setRestockModal(prev => ({ ...prev, mode: 'add', quantity: '10' }))}
+                >
+                  + Add Stock
+                </button>
+                <button
+                  type="button"
+                  className={`btn small ${restockModal.mode === 'set' ? '' : 'ghost'}`}
+                  onClick={() => setRestockModal(prev => ({ ...prev, mode: 'set', quantity: String(curStock) }))}
+                >
+                  = Set Exact Stock
+                </button>
+              </div>
+
+              {/* Quantity Input + Quick Add Chips */}
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.82rem', color: '#cfcfd8', fontWeight: 600 }}>
+                  {restockModal.mode === 'add' ? 'Quantity to Add' : 'New Total Stock Quantity'}
+                </label>
+                <input
+                  type="number"
+                  min={restockModal.mode === 'add' ? 1 : 0}
+                  value={restockModal.quantity}
+                  onChange={e => setRestockModal(prev => ({ ...prev, quantity: e.target.value }))}
+                  style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid rgba(182,255,0,.45)', background: '#16161d', color: '#fff', fontSize: '1.05rem', fontWeight: 600 }}
+                />
+                {restockModal.mode === 'add' && (
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
+                    {[5, 10, 25, 50].map(n => (
+                      <button
+                        key={n}
+                        type="button"
+                        className="btn small ghost"
+                        style={{ padding: '4px 10px', minHeight: '30px', fontSize: '0.78rem' }}
+                        onClick={() => setRestockModal(prev => ({ ...prev, quantity: String(n) }))}
+                      >
+                        +{n}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Live Preview */}
+              <div style={{ padding: '11px 14px', borderRadius: '10px', background: 'rgba(182,255,0,.08)', border: '1px solid rgba(182,255,0,.28)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.88rem', flexWrap: 'wrap', gap: '8px' }}>
+                <span>On Hand: <strong>{curStock}</strong> → <strong style={{ color: '#b6ff00' }}>{newStock}</strong></span>
+                <span>Available: <strong>{curAvail}</strong> → <strong style={{ color: '#b6ff00' }}>{newAvail}</strong></span>
+              </div>
+
+              {/* Actions */}
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,.1)' }}>
+                <button type="button" className="btn ghost" onClick={() => setRestockModal({ open: false, product: null, sku: '', mode: 'add', quantity: '10' })}>
+                  Cancel
+                </button>
+                <button type="button" className="btn" onClick={handleRestockSubmit} disabled={saving}>
+                  {saving ? 'Updating...' : 'Save Stock'}
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
+
         {/* Lower Dashboard Logout Footer */}
         <footer className="admin-dashboard-footer">
           <span className="muted" style={{ fontSize: '0.85rem' }}>

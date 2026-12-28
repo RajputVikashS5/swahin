@@ -1155,21 +1155,42 @@ router.get('/orders/pending', requireAdmin, async (req, res) => {
 router.post('/products/:id/restock', requireAdmin, async (req, res) => {
   try {
     const productId = req.params.id;
-    const qty = Math.max(0, Math.floor(Number(req.body?.quantity || 0)));
-    if (!qty) return res.status(400).json({ error: 'Enter a positive restock quantity' });
+    const mode = req.body?.mode === 'set' ? 'set' : 'add';
+    const rawQty = Number(req.body?.quantity);
+    const sku = req.body?.sku ? String(req.body.sku).trim() : '';
+
+    if (!Number.isFinite(rawQty) || (mode === 'add' ? rawQty <= 0 : rawQty < 0)) {
+      return res.status(400).json({ error: mode === 'add' ? 'Enter a positive restock quantity' : 'Enter a valid stock quantity (0 or more)' });
+    }
+    const qty = Math.floor(rawQty);
 
     const product = await Product.findOne({ id: productId });
     if (!product) return res.status(404).json({ error: 'Product not found' });
 
-    product.stockQuantity = (Number(product.stockQuantity) || 0) + qty;
-    product.stockStatus = product.stockQuantity <= 0 ? 'Out of stock' : product.stockQuantity < 5 ? 'Low stock' : 'In stock';
+    const prevStock = Number(product.stockQuantity) || 0;
+    let delta = qty;
+
+    if (Array.isArray(product.variants) && product.variants.length > 0) {
+      // Must update variant.stock so Product.pre('save') recalculates the new aggregate stockQuantity
+      let targetVariant = sku ? product.variants.find(v => v.sku === sku) : product.variants[0];
+      if (!targetVariant) targetVariant = product.variants[0];
+      const prevVarStock = Number(targetVariant.stock) || 0;
+      targetVariant.stock = mode === 'set' ? qty : prevVarStock + qty;
+      delta = targetVariant.stock - prevVarStock;
+      product.markModified('variants');
+    } else {
+      const nextStock = mode === 'set' ? qty : prevStock + qty;
+      delta = nextStock - prevStock;
+      product.stockQuantity = nextStock;
+    }
+
     await product.save();
 
     await InventoryMovement.create({
       productId,
-      event: 'restock',
-      quantity: qty,
-      reference: 'admin-restock',
+      event: delta >= 0 ? 'restock' : 'adjustment',
+      quantity: Math.abs(delta),
+      reference: sku ? `admin-restock:${sku}` : 'admin-restock',
       updatedBy: req.user.email || 'admin'
     });
 
@@ -1179,11 +1200,21 @@ router.post('/products/:id/restock', requireAdmin, async (req, res) => {
       entityId: productId,
       userId: req.user._id?.toString() || req.user.id,
       userEmail: req.user.email,
-      details: { quantity: qty, newStock: product.stockQuantity }
+      details: { mode, sku: sku || null, delta, prevStock, newStock: product.stockQuantity }
     }).catch(() => {});
 
-    console.log(`📦 [RESTOCK] ${product.name} +${qty} -> ${product.stockQuantity} (by ${req.user.email})`);
-    res.json({ ok: true, product: { id: product.id, name: product.name, stockQuantity: product.stockQuantity, stockStatus: product.stockStatus } });
+    console.log(`📦 [RESTOCK] ${product.name} (${sku || 'default'}) ${mode}:${qty} -> ${product.stockQuantity} (by ${req.user.email})`);
+    res.json({
+      ok: true,
+      product: {
+        id: product.id,
+        name: product.name,
+        stockQuantity: product.stockQuantity,
+        reservedQuantity: product.reservedQuantity,
+        stockStatus: product.stockStatus,
+        variants: product.variants
+      }
+    });
   } catch (e) {
     console.error('Restock failed:', e);
     res.status(500).json({ error: 'Could not restock product' });
