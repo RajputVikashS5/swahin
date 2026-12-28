@@ -8,33 +8,119 @@ export function OrderSuccessPage() {
   useEffect(() => {
     try {
       const orderData = JSON.parse(localStorage.getItem('swah_last_order') ?? '{}');
-      setOrder(orderData);
+      setOrder(orderData && orderData.orderId ? orderData : null);
     } catch {
       /* ignore */
     }
   }, []);
 
+  const handlePrint = () => window.print();
+
   return (
     <main className="wrap page-top">
-      <span className="eyebrow">Success</span>
-      <h1>ORDER PLACED</h1>
-      {order?.orderId ? (
-        <div style={{ marginTop: '20px' }}>
-          <div style={{ background: 'rgba(76, 175, 80, 0.12)', border: '1px solid #4CAF50', padding: '20px', borderRadius: '10px', marginBottom: '20px' }}>
-            <p style={{ margin: '0 0 8px', fontSize: '1.1rem' }}>Order <strong>#{order.orderId}</strong> confirmed!</p>
-            <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
-              Confirmation has been queued to your email and WhatsApp (when a phone number is provided).
-            </p>
+      <div className="no-print">
+        <span className="eyebrow">Success</span>
+        <h1>ORDER PLACED</h1>
+        <p className="muted" style={{ marginBottom: '18px' }}>
+          Confirmation has been queued to your email and WhatsApp (when a phone number is provided).
+        </p>
+      </div>
+
+      {order ? (
+        <section className="invoice-card" aria-label="Order Invoice">
+          <div className="invoice-head">
+            <div>
+              <h2 style={{ margin: 0, letterSpacing: '0.12em' }}>SWAH.IN</h2>
+              <p className="muted" style={{ margin: '4px 0 0', fontSize: '0.85rem' }}>Tax Invoice / Order Receipt</p>
+            </div>
+            <div style={{ textAlign: 'right', fontSize: '0.85rem' }}>
+              <div><strong>Invoice #:</strong> {order.invoiceNo || `INV-${order.orderId}`}</div>
+              <div><strong>Order ID:</strong> #{order.orderId}</div>
+              <div><strong>Date:</strong> {order.date ? new Date(order.date).toLocaleString('en-IN') : new Date().toLocaleDateString('en-IN')}</div>
+            </div>
           </div>
-          <p className="muted" style={{ marginBottom: '20px' }}>
-            Payment: {order.paymentStatus || 'Pending'} · Total: {money(order.total || 0)}
+
+          <div className="invoice-meta">
+            <div>
+              <strong style={{ fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Billed &amp; Delivered To</strong>
+              <p style={{ margin: '6px 0 2px', fontWeight: 600 }}>{order.customer?.name || 'Customer'}</p>
+              {order.customer?.phone && <p style={{ margin: '2px 0', fontSize: '0.88rem' }}>Phone: {order.customer.phone}</p>}
+              {order.customer?.email && <p style={{ margin: '2px 0', fontSize: '0.88rem' }}>Email: {order.customer.email}</p>}
+              {(order.customer?.address || order.customer?.city) && (
+                <p style={{ margin: '4px 0 0', fontSize: '0.88rem' }}>
+                  {[order.customer.address, order.customer.city, order.customer.state, order.customer.pin].filter(Boolean).join(', ')}
+                </p>
+              )}
+            </div>
+            <div>
+              <strong style={{ fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Payment Details</strong>
+              <p style={{ margin: '6px 0 2px', fontSize: '0.88rem' }}>Method: <strong>{order.paymentMethod || 'N/A'}</strong></p>
+              <p style={{ margin: '2px 0', fontSize: '0.88rem' }}>Status: <strong>{order.paymentStatus || 'Pending'}</strong></p>
+              {order.paymentId && <p style={{ margin: '2px 0', fontSize: '0.82rem' }}>Ref: {order.paymentId}</p>}
+            </div>
+          </div>
+
+          {Array.isArray(order.items) && order.items.length > 0 && (
+            <div style={{ overflowX: 'auto' }}>
+              <table className="invoice-table">
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: 'left' }}>Item</th>
+                    <th style={{ textAlign: 'center' }}>Qty</th>
+                    <th style={{ textAlign: 'right' }}>Unit Price</th>
+                    <th style={{ textAlign: 'right' }}>Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {order.items.map((item, idx) => (
+                    <tr key={idx}>
+                      <td>
+                        <strong>{item.name}</strong>
+                        {(item.size || item.color) && (
+                          <div className="muted" style={{ fontSize: '0.78rem' }}>
+                            {[item.size, item.color].filter(Boolean).join(' · ')}
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>{item.qty}</td>
+                      <td style={{ textAlign: 'right' }}>{money(item.price)}</td>
+                      <td style={{ textAlign: 'right' }}>{money((item.price || 0) * (item.qty || 1))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="invoice-totals">
+            <div><span>Subtotal</span><span>{money(order.subtotal || 0)}</span></div>
+            {Number(order.discount) > 0 && (
+              <div style={{ color: '#4CAF50' }}>
+                <span>Discount{order.coupon ? ` (${order.coupon})` : ''}</span>
+                <span>-{money(order.discount)}</span>
+              </div>
+            )}
+            <div><span>Shipping</span><span>{money(order.shipping || 0)}</span></div>
+            <div><span>GST ({order.gstRate || 7.5}%)</span><span>{money(order.gst || 0)}</span></div>
+            <div className="invoice-grand">
+              <span>Grand Total</span>
+              <span>{money(order.total || 0)}</span>
+            </div>
+          </div>
+
+          <p className="muted" style={{ marginTop: '18px', fontSize: '0.78rem', textAlign: 'center' }}>
+            Thank you for shopping with SWAH.IN · Support: support@swah.in · +91 8218151644
           </p>
-        </div>
+        </section>
       ) : (
         <div id="orderSuccessData" className="muted">Thanks for your order — we'll notify you via email and WhatsApp.</div>
       )}
-      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-        <Link className="btn" to="/profile">View orders</Link>
+
+      <div className="no-print" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '20px' }}>
+        {order && (
+          <button type="button" className="btn" onClick={handlePrint}>Print / Download Invoice (PDF)</button>
+        )}
+        <Link className="btn ghost" to="/profile">View orders</Link>
         <Link className="btn ghost" to="/products">Continue shopping</Link>
       </div>
     </main>

@@ -93,12 +93,13 @@ async function recalculateCart(cart) {
       continue;
     }
 
-    let unitPrice = product.pricePaise;
+    // Use product.price as the single source of truth (matches orderService.js & Razorpay)
+    let unitPrice = Math.round(Number(product.price || 0) * 100);
+    if (!unitPrice && product.pricePaise) unitPrice = product.pricePaise;
 
     if (item.sku && product.variants) {
       const variant = product.variants.find(v => v.sku === item.sku);
       if (variant) {
-        unitPrice = variant.pricePaise || product.pricePaise;
         const available = variant.stock - variant.reserved;
         if (available < item.quantity) {
           issues.insufficientStock.push({

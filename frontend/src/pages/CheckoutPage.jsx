@@ -3,12 +3,18 @@ import { useNavigate, Link } from 'react-router-dom';
 import { api, money } from '../utils/index';
 import { useStore } from '../context/StoreContext';
 
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const GST_RATE = 0.075; // 7.5% GST
+
 export function CheckoutPage() {
   const navigate = useNavigate();
-  const { user, loading: authLoading, cart, clearCart, products, cartLoading } = useStore();
+  const { user, loading: authLoading, cart, clearCart, products, cartLoading, applyCoupon } = useStore();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [couponInput, setCouponInput] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponMsg, setCouponMsg] = useState('');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -24,14 +30,12 @@ export function CheckoutPage() {
 
   const [shippingQuote, setShippingQuote] = useState(null);
 
-  // Redirect to login if not authenticated (wait for auth check to finish first)
   useEffect(() => {
     if (!authLoading && !user) {
       navigate('/login?next=/checkout');
     }
   }, [authLoading, user, navigate]);
 
-  // Prefill form with user data
   useEffect(() => {
     if (user) {
       setFormData(prev => ({
@@ -70,6 +74,35 @@ export function CheckoutPage() {
     }
   };
 
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+    setCouponBusy(true);
+    setCouponMsg('');
+    setError('');
+    try {
+      await applyCoupon(code);
+      setCouponInput('');
+      setCouponMsg(`Coupon "${code.toUpperCase()}" applied!`);
+    } catch (err) {
+      setError(err.message || 'Invalid or expired coupon code');
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    setCouponBusy(true);
+    setCouponMsg('');
+    try {
+      await applyCoupon('');
+    } catch (err) {
+      setError(err.message || 'Could not remove coupon');
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
   const validateForm = () => {
     if (!formData.name.trim()) return 'Full name is required';
     if (!formData.phone.trim() || !/^[0-9+ -]{10,15}$/.test(formData.phone)) return 'Valid phone number required';
@@ -79,6 +112,51 @@ export function CheckoutPage() {
     if (!/^\d{6}$/.test(formData.pin)) return 'Valid 6-digit PIN code required';
     if (!cart.items || cart.items.length === 0) return 'Your cart is empty';
     return null;
+  };
+
+  const buildInvoiceSnapshot = ({ orderId, totalPaid, paymentStatus, paymentId = '' }) => {
+    const items = cart.items.map(item => {
+      const p = products.find(prod => String(prod.id) === String(item.productId));
+      return {
+        id: item.productId,
+        name: p?.name || item.productId,
+        size: item.size || '',
+        color: item.color || '',
+        qty: item.quantity,
+        price: Number(p?.price || 0)
+      };
+    });
+    const subtotalVal = round2(cart.subtotalPaise / 100);
+    const discountVal = round2((cart.discountPaise || 0) / 100);
+    const shippingVal = round2(shippingQuote?.charge || 0);
+    const taxableVal = Math.max(0, round2(subtotalVal - discountVal));
+    const gstVal = round2(taxableVal * GST_RATE);
+
+    return {
+      orderId,
+      invoiceNo: `INV-${orderId}`,
+      date: new Date().toISOString(),
+      customer: {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        address: formData.address,
+        city: formData.city,
+        state: formData.state,
+        pin: formData.pin
+      },
+      items,
+      subtotal: subtotalVal,
+      discount: discountVal,
+      coupon: cart.coupon || formData.coupon || '',
+      shipping: shippingVal,
+      gst: gstVal,
+      gstRate: 7.5,
+      total: round2(totalPaid ?? (taxableVal + shippingVal + gstVal)),
+      paymentMethod: formData.paymentMethod,
+      paymentStatus: paymentStatus || 'Pending',
+      paymentId
+    };
   };
 
   const handleSubmit = async (e) => {
@@ -104,7 +182,6 @@ export function CheckoutPage() {
         country: 'IN'
       };
 
-      // 1. Create checkout session (validates cart + reserves inventory atomically)
       const sessionRes = await api('/api/checkout/session', {
         method: 'POST',
         body: JSON.stringify({
@@ -121,7 +198,6 @@ export function CheckoutPage() {
       const sessionId = sessionRes.internalId;
 
       if (formData.paymentMethod === 'COD') {
-        // 2. Confirm COD order
         const confirmRes = await api(`/api/checkout/session/${sessionId}/confirm`, {
           method: 'POST'
         });
@@ -130,15 +206,15 @@ export function CheckoutPage() {
           throw new Error('Could not confirm order');
         }
 
-        clearCart();
-        localStorage.setItem('swah_last_order', JSON.stringify({
+        const snapshot = buildInvoiceSnapshot({
           orderId: confirmRes.orderId,
-          total: confirmRes.total,
+          totalPaid: confirmRes.total,
           paymentStatus: confirmRes.paymentStatus
-        }));
+        });
+        clearCart();
+        localStorage.setItem('swah_last_order', JSON.stringify(snapshot));
         navigate('/order-success');
       } else {
-        // Razorpay payment flow
         const paymentRes = await api(`/api/checkout/session/${sessionId}/payment`, {
           method: 'POST'
         });
@@ -147,7 +223,6 @@ export function CheckoutPage() {
           throw new Error('Could not initiate payment');
         }
 
-        // If Razorpay script is loaded, open Razorpay modal
         if (window.Razorpay) {
           const rzpOptions = {
             key: paymentRes.keyId,
@@ -167,12 +242,14 @@ export function CheckoutPage() {
                 });
 
                 if (verifyRes.ok) {
-                  clearCart();
-                  localStorage.setItem('swah_last_order', JSON.stringify({
+                  const snapshot = buildInvoiceSnapshot({
                     orderId: verifyRes.orderId,
-                    total: verifyRes.total,
-                    paymentStatus: verifyRes.paymentStatus
-                  }));
+                    totalPaid: verifyRes.total,
+                    paymentStatus: verifyRes.paymentStatus,
+                    paymentId: response.razorpay_payment_id
+                  });
+                  clearCart();
+                  localStorage.setItem('swah_last_order', JSON.stringify(snapshot));
                   navigate('/order-success');
                 } else {
                   setError('Payment verification failed. Please contact support.');
@@ -198,11 +275,10 @@ export function CheckoutPage() {
                   errorDescription: failureResponse?.error?.description || 'Payment failed'
                 })
               });
-            } catch (_) { /* reporting is best-effort */ }
+            } catch (_) { /* best-effort */ }
           });
           rzp.open();
         } else {
-          // Fallback if Razorpay SDK not loaded
           alert('Razorpay SDK not loaded. Please ensure you are online.');
         }
       }
@@ -234,10 +310,12 @@ export function CheckoutPage() {
     );
   }
 
-  const subtotal = cart.subtotalPaise / 100;
-  const discount = cart.discountPaise / 100;
-  const shipping = shippingQuote?.charge || 0;
-  const total = Math.max(0, subtotal - discount + shipping);
+  const subtotal = round2(cart.subtotalPaise / 100);
+  const discount = round2((cart.discountPaise || 0) / 100);
+  const shipping = round2(shippingQuote?.charge || 0);
+  const taxable = Math.max(0, round2(subtotal - discount));
+  const gst = round2(taxable * GST_RATE);
+  const total = round2(taxable + shipping + gst);
 
   return (
     <main className="wrap">
@@ -320,7 +398,7 @@ export function CheckoutPage() {
             disabled={loading}
             style={{ opacity: loading ? 0.6 : 1, cursor: loading ? 'not-allowed' : 'pointer', width: '100%' }}
           >
-            {loading ? 'Processing...' : (formData.paymentMethod === 'COD' ? 'Place order (COD)' : 'Proceed to pay')}
+            {loading ? 'Processing...' : (formData.paymentMethod === 'COD' ? `Place order (COD) · ${money(total)}` : `Proceed to pay · ${money(total)}`)}
           </button>
         </form>
 
@@ -343,23 +421,58 @@ export function CheckoutPage() {
             );
           })}
 
-          <div style={{ marginTop: '15px', paddingTop: '15px', borderTop: '2px solid rgba(255,255,255,.12)' }}>
+          {/* Coupon section right on Checkout */}
+          <div style={{ margin: '14px 0', paddingBottom: '14px', borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+            {cart.coupon ? (
+              <div style={{
+                background: 'rgba(76, 175, 80, 0.12)',
+                border: '1px solid rgba(76, 175, 80, 0.35)',
+                padding: '9px 12px',
+                borderRadius: '8px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <span style={{ color: '#6ee787', fontWeight: 600, fontSize: '0.85rem' }}>Coupon: {cart.coupon}</span>
+                <button type="button" className="btn small ghost" disabled={couponBusy} onClick={handleRemoveCoupon}>Remove</button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  type="text"
+                  placeholder="Coupon code"
+                  value={couponInput}
+                  onChange={e => setCouponInput(e.target.value)}
+                  style={{ flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,.2)', background: 'rgba(0,0,0,.35)', color: '#fff' }}
+                />
+                <button type="button" className="btn small ghost" disabled={couponBusy} onClick={handleApplyCoupon}>
+                  {couponBusy ? '...' : 'Apply'}
+                </button>
+              </div>
+            )}
+            {couponMsg && <p style={{ color: '#6ee787', fontSize: '0.8rem', margin: '6px 0 0' }}>{couponMsg}</p>}
+          </div>
+
+          <div style={{ marginTop: '12px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem' }}>
               <span>Subtotal</span>
               <span>{money(subtotal)}</span>
             </div>
-            {shippingQuote && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem' }}>
-                <span>Shipping</span>
-                <span>{money(shippingQuote.charge)}</span>
-              </div>
-            )}
             {discount > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem', color: '#4CAF50' }}>
                 <span>Discount</span>
                 <span>-{money(discount)}</span>
               </div>
             )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem' }}>
+              <span>Shipping</span>
+              <span>{shippingQuote ? money(shipping) : 'Enter PIN'}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.95rem' }}>
+              <span>GST (7.5%)</span>
+              <span>{money(gst)}</span>
+            </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,.12)', fontSize: '1.1rem', fontWeight: 'bold' }}>
               <span>Total</span>
               <span>{money(total)}</span>

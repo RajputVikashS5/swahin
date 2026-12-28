@@ -38,6 +38,8 @@ const orderSchema = new mongoose.Schema(
     subtotal: { type: Number, default: 0 },
     shipping: { type: Number, default: 0 },
     discount: { type: Number, default: 0 },
+    gst: { type: Number, default: 0 },
+    gstRate: { type: Number, default: 7.5 },
     coupon: { type: String, default: '' },
     total: { type: Number, default: 0 },
     // Profit analytics (only populated when every item had a cost price).

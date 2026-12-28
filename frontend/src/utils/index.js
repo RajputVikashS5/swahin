@@ -1,11 +1,14 @@
 // SWAH.IN — shared utility functions
 
 export function money(n) {
+  const num = Number(n) || 0;
+  const hasDecimals = Math.abs(num - Math.round(num)) > 0.001;
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(Number(n) || 0);
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(num);
 }
 
 export function escapeHTML(s) {

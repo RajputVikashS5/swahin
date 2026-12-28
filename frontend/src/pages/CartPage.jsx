@@ -7,8 +7,12 @@ export function CartPage() {
   const { user, cart, products, cartLoading, changeQty, removeFromCart, applyCoupon, cartCount } = useStore();
 
   const detail = (item) => products.find((p) => String(p.id) === String(item.productId));
-  const subtotal = cart.subtotalPaise / 100;
-  const total = cart.totalPaise / 100;
+  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const subtotal = round2(cart.subtotalPaise / 100);
+  const discount = round2((cart.discountPaise || 0) / 100);
+  const taxable = Math.max(0, round2(subtotal - discount));
+  const gst = round2(taxable * 0.075);
+  const total = round2(taxable + gst);
 
   // Issues detection
   const unavailableItems = cart.issues?.unavailable || [];
@@ -113,9 +117,13 @@ export function CartPage() {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <button className="chip" onClick={() => changeQty(item.itemId, Math.max(1, item.quantity - 1))}>−</button>
+                    <button
+                      className="chip"
+                      aria-label={item.quantity <= 1 ? 'Remove item' : 'Decrease quantity'}
+                      onClick={() => item.quantity <= 1 ? removeFromCart(item.itemId) : changeQty(item.itemId, item.quantity - 1)}
+                    >−</button>
                     <span>{item.quantity}</span>
-                    <button className="chip" onClick={() => changeQty(item.itemId, item.quantity + 1)}>+</button>
+                    <button className="chip" aria-label="Increase quantity" onClick={() => changeQty(item.itemId, item.quantity + 1)}>+</button>
                     <button className="chip" onClick={() => removeFromCart(item.itemId)}>Remove</button>
                   </div>
 
@@ -131,11 +139,14 @@ export function CartPage() {
               <p style={{ display: 'flex', justifyContent: 'space-between', margin: '8px 0' }}>
                 Subtotal <strong>{money(subtotal)}</strong>
               </p>
-              {cart.discountPaise > 0 && (
+              {discount > 0 && (
                 <p style={{ display: 'flex', justifyContent: 'space-between', margin: '4px 0', color: '#4CAF50' }}>
-                  Discount <strong>-{money(cart.discountPaise / 100)}</strong>
+                  Discount <strong>-{money(discount)}</strong>
                 </p>
               )}
+              <p style={{ display: 'flex', justifyContent: 'space-between', margin: '4px 0' }}>
+                GST (7.5%) <strong>{money(gst)}</strong>
+              </p>
               <p style={{ display: 'flex', justifyContent: 'space-between', margin: '12px 0', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,.12)', fontSize: '1.1rem', fontWeight: 600 }}>
                 Total <strong>{money(total)}</strong>
               </p>

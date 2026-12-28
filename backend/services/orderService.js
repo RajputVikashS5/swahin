@@ -80,6 +80,9 @@ async function buildOrderQuote(items, customer, coupon) {
     shipping = Number(rule?.charge ?? 99);
   }
 
+  const GST_RATE = 0.075; // 7.5% GST
+  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
   // Coupon validation (server-authoritative)
   let discount = 0;
   const couponCode = String(coupon || '').trim().toUpperCase();
@@ -96,17 +99,35 @@ async function buildOrderQuote(items, customer, coupon) {
     if (c.type === 'free_shipping') {
       shipping = 0;
       discount = 0;
-    } else if (c.type === 'percent') {
-      const rawDiscount = Math.round(subtotal * Number(c.value) / 100);
+    } else if (c.type === 'percent' || c.type === 'product_specific' || c.type === 'category_specific') {
+      let eligibleSubtotal = subtotal;
+      if (c.type === 'product_specific') {
+        const allowed = new Set((c.applicableProducts || []).map(String));
+        eligibleSubtotal = normalized.reduce((sum, i) => allowed.has(String(i.id)) ? sum + i.price * i.qty : sum, 0);
+      } else if (c.type === 'category_specific') {
+        const allowedCats = new Set((c.applicableCategories || []).map((cat) => String(cat).toLowerCase()));
+        eligibleSubtotal = normalized.reduce((sum, i) => {
+          const prod = productById.get(String(i.id));
+          return prod && allowedCats.has(String(prod.category || '').toLowerCase()) ? sum + i.price * i.qty : sum;
+        }, 0);
+      }
+      const rawDiscount = round2(eligibleSubtotal * Number(c.value) / 100);
       const maxD = Number(c.maxDiscount || 0) > 0 ? Number(c.maxDiscount) : Number.MAX_SAFE_INTEGER;
       discount = Math.min(rawDiscount, maxD, subtotal);
     } else {
-      discount = Math.min(Number(c.value), subtotal);
+      discount = Math.min(round2(Number(c.value)), subtotal);
     }
     if (c.freeShippingEligible) {
       shipping = 0;
     }
   }
+
+  subtotal = round2(subtotal);
+  discount = round2(discount);
+  shipping = round2(shipping);
+  const taxableAmount = Math.max(0, round2(subtotal - discount));
+  const gst = round2(taxableAmount * GST_RATE);
+  const total = round2(taxableAmount + shipping + gst);
 
   const safeCustomer = {
     name: String(customer.name || '').trim(),
@@ -117,7 +138,7 @@ async function buildOrderQuote(items, customer, coupon) {
     state: String(customer.state || '').trim(),
     pin: String(customer.pin || '').trim()
   };
-  return { items: normalized, customer: safeCustomer, subtotal, shipping, discount, coupon: couponCode, total: Math.max(0, subtotal + shipping - discount) };
+  return { items: normalized, customer: safeCustomer, subtotal, shipping, discount, gst, gstRate: 7.5, coupon: couponCode, total };
 }
 
 /**
@@ -267,6 +288,8 @@ async function commitOrder(quote, { paymentMethod = 'COD', paymentStatus = 'Pend
       subtotal: quote.subtotal,
       shipping: quote.shipping,
       discount: quote.discount,
+      gst: quote.gst || 0,
+      gstRate: quote.gstRate || 7.5,
       coupon: quote.coupon,
       total: quote.total,
       costOfGoods,

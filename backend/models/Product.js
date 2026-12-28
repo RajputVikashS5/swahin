@@ -112,6 +112,20 @@ productSchema.pre('save', function() {
     this.reservedQuantity = totalReserved;
   }
 
+  // Always keep integer paise fields in sync with rupee selling price / MRP
+  if (this.price !== undefined && this.price !== null) {
+    const expectedPricePaise = Math.round(Number(this.price) * 100);
+    if (!Number.isNaN(expectedPricePaise) && expectedPricePaise >= 0) {
+      this.pricePaise = expectedPricePaise;
+    }
+  }
+  if (this.originalPrice !== undefined && this.originalPrice !== null) {
+    const expectedMrpPaise = Math.round(Number(this.originalPrice) * 100);
+    if (!Number.isNaN(expectedMrpPaise) && expectedMrpPaise >= 0) {
+      this.mrpPaise = expectedMrpPaise;
+    }
+  }
+
   // Update stockStatus based on available stock
   const available = (this.stockQuantity || 0) - (this.reservedQuantity || 0);
   if (available <= 0) {
