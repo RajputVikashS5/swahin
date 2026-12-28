@@ -148,6 +148,64 @@ main > .product-detail {
   display: none !important;
 }
 
+/* ── Desktop & Shared Cart Row Layout (prevents price/Remove/+ overlap) ── */
+.cart-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cart-row img {
+  width: 88px;
+  height: 104px;
+  object-fit: cover;
+  border-radius: 10px;
+  flex: 0 0 88px;
+}
+
+.cart-row-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.cart-row-info {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.cart-row-controls {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.cart-qty-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cart-qty-val {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.cart-price {
+  min-width: 78px;
+  text-align: right;
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+
 /* ── Payment Options Alignment Fix (PC + Mobile) ────────────── */
 .payment-choice {
   display: flex !important;
@@ -590,7 +648,8 @@ main > .product-detail {
   }
 
   .cart-row {
-    grid-template-columns: 74px minmax(0, 1fr) !important;
+    display: flex !important;
+    align-items: flex-start !important;
     gap: 12px !important;
     padding: 14px 0 !important;
   }
@@ -598,6 +657,48 @@ main > .product-detail {
   .cart-row img {
     width: 74px !important;
     height: 90px !important;
+    flex: 0 0 74px !important;
+  }
+
+  .cart-row-body {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+
+  .cart-row-controls {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .cart-qty-group {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  .cart-qty-group .chip {
+    min-height: 36px !important;
+    padding: 6px 11px !important;
+    font-size: 0.8rem !important;
+  }
+
+  .cart-qty-val {
+    min-width: 22px;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .cart-row .cart-price {
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+    color: #fff !important;
   }
 
   .form-card,

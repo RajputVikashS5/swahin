@@ -57,21 +57,24 @@ export function CheckoutPage() {
     setError('');
   };
 
-  const handlePinChange = async (e) => {
+  // Auto-fetch shipping quote whenever PIN (including prefilled user.pin) or subtotal changes
+  useEffect(() => {
+    const pin = String(formData.pin || '').trim();
+    if (!/^\d{6}$/.test(pin) || !cart.items?.length) return;
+    let cancelled = false;
+    api('/api/shipping/quote', {
+      method: 'POST',
+      body: JSON.stringify({ pin, subtotal: cart.subtotalPaise / 100 })
+    })
+      .then((quote) => { if (!cancelled) setShippingQuote(quote); })
+      .catch((err) => console.error('Shipping quote failed:', err));
+    return () => { cancelled = true; };
+  }, [formData.pin, cart.subtotalPaise, cart.items?.length]);
+
+  const handlePinChange = (e) => {
     const { value } = e.target;
     setFormData(prev => ({ ...prev, pin: value }));
-
-    if (value.length === 6 && /^\d{6}$/.test(value)) {
-      try {
-        const quote = await api('/api/shipping/quote', {
-          method: 'POST',
-          body: JSON.stringify({ pin: value, subtotal: cart.subtotalPaise / 100 })
-        });
-        setShippingQuote(quote);
-      } catch (err) {
-        console.error('Shipping quote failed:', err);
-      }
-    }
+    if (value.length !== 6) setShippingQuote(null);
   };
 
   const handleApplyCoupon = async () => {
@@ -312,7 +315,7 @@ export function CheckoutPage() {
 
   const subtotal = round2(cart.subtotalPaise / 100);
   const discount = round2((cart.discountPaise || 0) / 100);
-  const shipping = round2(shippingQuote?.charge || 0);
+  const shipping = round2(shippingQuote ? shippingQuote.charge : (cart.shippingPaise || 0) / 100);
   const taxable = Math.max(0, round2(subtotal - discount));
   const gst = round2(taxable * GST_RATE);
   const total = round2(taxable + shipping + gst);

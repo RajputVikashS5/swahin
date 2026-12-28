@@ -77,7 +77,8 @@ async function buildOrderQuote(items, customer, coupon) {
       .sort((a, b) => String(b.prefix).length - String(a.prefix).length)[0];
     const fallback = rules.find((r) => !r.prefix);
     const rule = matched || fallback;
-    shipping = Number(rule?.charge ?? 99);
+    const defaultCharge = Number(settings?.shippingCost ?? 99);
+    shipping = Number(rule?.charge ?? defaultCharge);
   }
 
   const GST_RATE = 0.075; // 7.5% GST

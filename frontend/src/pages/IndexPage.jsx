@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { money, escapeHTML, resolveAssetUrl } from '../utils/index';
 
 export default function IndexPage() {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [showHomeReviews, setShowHomeReviews] = useState(true);
   const [heroSettings, setHeroSettings] = useState({});
@@ -14,24 +16,53 @@ export default function IndexPage() {
 
     const load = async () => {
       try {
-        const [prodRes, sfRes] = await Promise.all([
+        const [prodRes, sfRes, catRes] = await Promise.all([
           fetch('/api/products'),
           fetch('/api/storefront'),
+          fetch('/api/categories'),
         ]);
-        if (prodRes.ok) setProducts(await prodRes.json());
+        const prodData = prodRes.ok ? await prodRes.json() : [];
+        if (!cancelled) setProducts(prodData);
+
         if (sfRes.ok) {
           const sf = await sfRes.json();
-          setReviews(sf.reviews || []);
-          if (sf.settings) {
-            setHeroSettings(sf.settings);
-            // Admin can hide the section from the admin panel (StoreSettings)
-            if (sf.settings.showHomeReviews === false) setShowHomeReviews(false);
+          if (!cancelled) {
+            setReviews(sf.reviews || []);
+            if (sf.settings) {
+              setHeroSettings(sf.settings);
+              // Admin can hide the section from the admin panel (StoreSettings)
+              if (sf.settings.showHomeReviews === false) setShowHomeReviews(false);
+            }
           }
+        }
+
+        const catData = catRes.ok ? await catRes.json() : { categories: [] };
+        if (Array.isArray(catData.categories) && catData.categories.length > 0) {
+          if (!cancelled) setCategories(catData.categories);
+        } else {
+          // Fallback: derive real categories from active products (never demo data)
+          const map = new Map();
+          for (const p of prodData) {
+            const name = String(p.category || '').trim();
+            if (!name) continue;
+            const key = name.toLowerCase();
+            const existing = map.get(key);
+            if (existing) {
+              existing.productCount += 1;
+            } else {
+              map.set(key, {
+                _id: name,
+                name,
+                slug: key.replace(/[^a-z0-9]+/g, '-'),
+                productCount: 1,
+                image: (Array.isArray(p.images) ? p.images.find(Boolean) : '') || '',
+              });
+            }
+          }
+          if (!cancelled) setCategories([...map.values()]);
         }
       } catch {
         console.warn('Storefront unavailable; showing empty grid.');
-      } finally {
-        if (!cancelled) setProducts((p) => p);
       }
     };
     load();
@@ -95,13 +126,48 @@ export default function IndexPage() {
               </h1>
               <p>{heroSettings.heroDescription || 'Redefine your style. Discover the latest drops.'}</p>
               <div className="actions">
-                <a className="btn" href="/products">Shop now ↗</a>
-                <a className="btn ghost" href="/categories">Explore collection</a>
+                <Link className="btn" to="/products">Shop now ↗</Link>
+                <Link className="btn ghost" to="/categories">Explore collection</Link>
               </div>
             </div>
           </section>
         );
       })()}
+
+      {/* ── Categories ─────────────────────────────────────────────── */}
+      {categories.length > 0 && (
+        <section className="section wrap">
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">Browse by style</span>
+              <h2>SHOP BY CATEGORY</h2>
+            </div>
+            <Link className="nav-link" to="/categories">View all ↗</Link>
+          </div>
+          <div className="level-grid">
+            {categories.slice(0, 6).map((c) => {
+              const img = resolveAssetUrl(c.image);
+              return (
+                <Link
+                  key={c._id || c.slug}
+                  className="level-card"
+                  to={`/products?category=${encodeURIComponent(c.name)}`}
+                >
+                  {img ? (
+                    <img loading="lazy" src={img} alt={c.name} />
+                  ) : (
+                    <div style={{ width: '100%', height: '240px', background: 'linear-gradient(135deg,#18181b,#09090b)' }} />
+                  )}
+                  <div className="level-copy">
+                    <h3>{c.name}</h3>
+                    <span>{c.productCount || 0} {c.productCount === 1 ? 'product' : 'products'} →</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* ── New Drops ──────────────────────────────────────────────── */}
       <section className="section wrap">

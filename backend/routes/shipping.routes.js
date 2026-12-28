@@ -39,8 +39,10 @@ router.post('/api/shipping/quote', async (req, res) => {
       });
     }
 
-    const freeShippingAbove = Number(settings.freeShippingAbove || 1999);
-    const defaultCharge = Number(settings.shippingCost || 99);
+    const freeShippingAbove = settings.freeShippingAbove !== undefined && settings.freeShippingAbove !== null
+      ? Number(settings.freeShippingAbove)
+      : 1999;
+    const defaultCharge = Number(settings.shippingCost ?? 99);
     const codEligible = settings.defaultCodEligible !== false;
 
     // Check free shipping

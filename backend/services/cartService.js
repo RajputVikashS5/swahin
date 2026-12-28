@@ -206,10 +206,40 @@ async function recalculateCart(cart) {
     }
   }
 
+  // Calculate shipping charge consistently with orderService.js & shipping.routes.js
+  let shipping = 0;
+  if (cart.items.length > 0) {
+    try {
+      const [settings, rules] = await Promise.all([
+        mongoose.model('StoreSettings').findOne().lean(),
+        mongoose.model('ShippingRule').find({ active: true }).lean()
+      ]);
+      const freeAbove = settings?.freeShippingAbove !== undefined && settings?.freeShippingAbove !== null
+        ? Number(settings.freeShippingAbove)
+        : 1999;
+      const defaultCharge = Number(settings?.shippingCost ?? 99);
+      const subtotalRupees = subtotal / 100;
+      const activeCoupon = couponInfo ? await Coupon.findOne({ code: couponInfo.code, active: true }).lean() : null;
+      const freeByCoupon = Boolean(activeCoupon && (activeCoupon.type === 'free_shipping' || activeCoupon.freeShippingEligible));
+      if (freeByCoupon || subtotalRupees >= freeAbove) {
+        shipping = 0;
+      } else {
+        const defaultRule = rules.find((r) => !r.prefix) || rules[0];
+        const chargeRupees = defaultRule ? Number(defaultRule.charge ?? defaultCharge) : defaultCharge;
+        shipping = Math.max(0, Math.round(chargeRupees * 100));
+      }
+    } catch {
+      shipping = 0;
+    }
+  }
+
+  const taxable = Math.max(0, subtotal - discount);
+  const gst = Math.round(taxable * 0.075);
+
   cart.subtotal = subtotal;
   cart.discount = discount;
-  cart.shipping = 0; // Calculated at checkout based on delivery address
-  cart.total = Math.max(0, subtotal - discount + cart.shipping);
+  cart.shipping = shipping;
+  cart.total = Math.max(0, taxable + shipping + gst);
   cart.lastUpdated = new Date();
 
   await cart.save();

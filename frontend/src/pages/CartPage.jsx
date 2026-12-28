@@ -10,9 +10,10 @@ export function CartPage() {
   const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const subtotal = round2(cart.subtotalPaise / 100);
   const discount = round2((cart.discountPaise || 0) / 100);
+  const shipping = round2((cart.shippingPaise || 0) / 100);
   const taxable = Math.max(0, round2(subtotal - discount));
   const gst = round2(taxable * 0.075);
-  const total = round2(taxable + gst);
+  const total = round2(taxable + shipping + gst);
 
   // Issues detection
   const unavailableItems = cart.issues?.unavailable || [];
@@ -84,56 +85,59 @@ export function CartPage() {
                   style={{ opacity: unavailable ? 0.5 : 1 }}
                 >
                   {p && p.images?.[0] && <img src={resolveAssetUrl(p.images[0])} alt={p.name} />}
-                  <div style={{ flex: 1 }}>
-                    <h3 style={{ margin: 0 }}>{p?.name || item.productId}</h3>
-                    <p className="muted" style={{ margin: '4px 0 8px' }}>
-                      {item.size || 'One size'}{item.color ? ' · ' + item.color : ''}
-                    </p>
+                  <div className="cart-row-body">
+                    <div className="cart-row-info">
+                      <h3 style={{ margin: 0 }}>{p?.name || item.productId}</h3>
+                      <p className="muted" style={{ margin: '4px 0 6px' }}>
+                        {item.size || 'One size'}{item.color ? ' · ' + item.color : ''}
+                      </p>
 
-                    {unavailable && (
-                      <span style={{
-                        background: 'rgba(244, 67, 54, 0.15)',
-                        color: '#f44336',
-                        padding: '4px 8px',
-                        borderRadius: '4px',
-                        fontSize: '0.75rem',
-                        fontWeight: 600
-                      }}>
-                        No longer available
-                      </span>
-                    )}
-                    {lowStock && !unavailable && (
-                      <span style={{
-                        background: 'rgba(255, 152, 0, 0.15)',
-                        color: '#FF9800',
-                        padding: '4px 8px',
-                        borderRadius: '4px',
-                        fontSize: '0.75rem',
-                        fontWeight: 600
-                      }}>
-                        Low stock
-                      </span>
-                    )}
+                      {unavailable && (
+                        <span style={{
+                          background: 'rgba(244, 67, 54, 0.15)',
+                          color: '#f44336',
+                          padding: '4px 8px',
+                          borderRadius: '4px',
+                          fontSize: '0.75rem',
+                          fontWeight: 600
+                        }}>
+                          No longer available
+                        </span>
+                      )}
+                      {lowStock && !unavailable && (
+                        <span style={{
+                          background: 'rgba(255, 152, 0, 0.15)',
+                          color: '#FF9800',
+                          padding: '4px 8px',
+                          borderRadius: '4px',
+                          fontSize: '0.75rem',
+                          fontWeight: 600
+                        }}>
+                          Low stock
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="cart-row-controls">
+                      <div className="cart-qty-group">
+                        <button
+                          className="chip"
+                          aria-label={item.quantity <= 1 ? 'Remove item' : 'Decrease quantity'}
+                          onClick={() => item.quantity <= 1 ? removeFromCart(item.itemId) : changeQty(item.itemId, item.quantity - 1)}
+                        >−</button>
+                        <span className="cart-qty-val">{item.quantity}</span>
+                        <button className="chip" aria-label="Increase quantity" onClick={() => changeQty(item.itemId, item.quantity + 1)}>+</button>
+                        <button className="chip cart-remove-btn" onClick={() => removeFromCart(item.itemId)}>Remove</button>
+                      </div>
+                      {p && <strong className="cart-price">{money((p.price || 0) * item.quantity)}</strong>}
+                    </div>
                   </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <button
-                      className="chip"
-                      aria-label={item.quantity <= 1 ? 'Remove item' : 'Decrease quantity'}
-                      onClick={() => item.quantity <= 1 ? removeFromCart(item.itemId) : changeQty(item.itemId, item.quantity - 1)}
-                    >−</button>
-                    <span>{item.quantity}</span>
-                    <button className="chip" aria-label="Increase quantity" onClick={() => changeQty(item.itemId, item.quantity + 1)}>+</button>
-                    <button className="chip" onClick={() => removeFromCart(item.itemId)}>Remove</button>
-                  </div>
-
-                  {p && <strong className="cart-price">{money((p.price || 0) * item.quantity)}</strong>}
                 </div>
               );
             })}
           </div>
 
-          <div id="cartSummary">
+          <div id="cartSummary" className="summary">
             <h3>Order summary</h3>
             <div style={{ marginBottom: '16px' }}>
               <p style={{ display: 'flex', justifyContent: 'space-between', margin: '8px 0' }}>
@@ -145,12 +149,15 @@ export function CartPage() {
                 </p>
               )}
               <p style={{ display: 'flex', justifyContent: 'space-between', margin: '4px 0' }}>
+                Shipping <strong>{shipping === 0 ? 'Free' : money(shipping)}</strong>
+              </p>
+              <p style={{ display: 'flex', justifyContent: 'space-between', margin: '4px 0' }}>
                 GST (7.5%) <strong>{money(gst)}</strong>
               </p>
               <p style={{ display: 'flex', justifyContent: 'space-between', margin: '12px 0', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,.12)', fontSize: '1.1rem', fontWeight: 600 }}>
                 Total <strong>{money(total)}</strong>
               </p>
-              <p className="muted" style={{ fontSize: '0.8rem' }}>Shipping calculated at checkout.</p>
+              <p className="muted" style={{ fontSize: '0.8rem' }}>Final shipping may adjust by PIN code at checkout.</p>
             </div>
 
             {cart.coupon ? (

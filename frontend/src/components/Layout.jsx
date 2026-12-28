@@ -19,7 +19,7 @@ export default function Layout() {
     ? `swah-app-shell ${revealed ? 'swah-app-shell--revealed' : 'swah-app-shell--waiting'}`
     : '';
 
-  const bgUrl = settings?.backgroundImage ? resolveAssetUrl(settings.backgroundImage) : '';
+  const bgUrl = settings?.backgroundImage ? resolveAssetUrl(settings.backgroundImage) : '/assets/banners/bg.jpg';
 
   return (
     <>
