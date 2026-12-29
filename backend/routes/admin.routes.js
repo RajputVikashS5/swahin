@@ -10,11 +10,13 @@ const User = require('../models/User');
 const Product = require('../models/Product');
 const StoreSettings = require('../models/StoreSettings');
 const Category = require('../models/Category');
+const TableGroup = require('../models/TableGroup');
 const Coupon = require('../models/Coupon');
 const Review = require('../models/Review');
 const InventoryMovement = require('../models/InventoryMovement');
 const AuditLog = require('../models/AuditLog');
 const { sendOrderStatusUpdate } = require('../utils/emailService');
+const { syncCatalogFromDb } = require('../utils/syncCatalog');
 
 const router = express.Router();
 const dbReady = () => mongoose.connection.readyState === 1;
@@ -941,6 +943,86 @@ router.get('/imagekit/status', requireAdmin, (req, res) => {
   res.json(getImageKitStatus());
 });
 
+// ---- Table Group CRUD (e.g. Men, Women, or custom groups) ----
+router.get('/table-groups', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const [groups, catCounts, prodCounts] = await Promise.all([
+      TableGroup.find({}).sort({ order: 1, name: 1 }).lean(),
+      Category.aggregate([{ $group: { _id: { $toLower: '$gender' }, count: { $sum: 1 } } }]),
+      Product.aggregate([{ $group: { _id: { $toLower: '$gender' }, count: { $sum: 1 } } }])
+    ]);
+    const catMap = new Map(catCounts.map(c => [String(c._id || ''), c.count]));
+    const prodMap = new Map(prodCounts.map(p => [String(p._id || ''), p.count]));
+    res.json({
+      tableGroups: groups.map(g => {
+        const key = String(g.name || '').toLowerCase();
+        return {
+          ...g,
+          categoryCount: catMap.get(key) || 0,
+          productCount: prodMap.get(key) || 0
+        };
+      })
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Could not load table groups' });
+  }
+});
+
+router.post('/table-groups', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const name = String(req.body?.name || '').trim();
+    if (!name) return res.status(400).json({ error: 'Table group name is required.' });
+    const slug = String(req.body?.slug || name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const doc = await TableGroup.create({
+      name,
+      slug,
+      description: String(req.body?.description || '').trim(),
+      image: String(req.body?.image || '').trim(),
+      order: Number.isFinite(Number(req.body?.order)) ? Number(req.body.order) : 0,
+      active: req.body?.active !== false
+    });
+    res.status(201).json({ ok: true, tableGroup: doc });
+  } catch (err) {
+    if (err.code === 11000) return res.status(409).json({ error: 'A table group with this name or slug already exists.' });
+    res.status(500).json({ error: err.message || 'Could not create table group' });
+  }
+});
+
+router.patch('/table-groups/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const ALLOWED = ['name', 'slug', 'description', 'image', 'order', 'active'];
+    const update = {};
+    for (const k of ALLOWED) {
+      if (Object.prototype.hasOwnProperty.call(req.body || {}, k)) update[k] = req.body[k];
+    }
+    if (update.name !== undefined) update.name = String(update.name).trim();
+    if (update.slug !== undefined) {
+      update.slug = String(update.slug).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+    if (update.order !== undefined) update.order = Number(update.order) || 0;
+    const doc = await TableGroup.findByIdAndUpdate(req.params.id, { $set: update }, { new: true, runValidators: true });
+    if (!doc) return res.status(404).json({ error: 'Table group not found.' });
+    res.json({ ok: true, tableGroup: doc });
+  } catch (err) {
+    if (err.code === 11000) return res.status(409).json({ error: 'A table group with this name or slug already exists.' });
+    res.status(500).json({ error: err.message || 'Could not update table group' });
+  }
+});
+
+router.delete('/table-groups/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const doc = await TableGroup.findByIdAndDelete(req.params.id);
+    if (!doc) return res.status(404).json({ error: 'Table group not found.' });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Could not delete table group' });
+  }
+});
+
 // ---- Category Management CRUD ----
 router.get('/categories', requireAdmin, async (req, res) => {
   try {
@@ -961,18 +1043,39 @@ router.get('/categories', requireAdmin, async (req, res) => {
   }
 });
 
+// Sync existing Table Groups, Categories & Subcategories from StoreSettings + Product documents
+router.post('/categories/sync-from-products', requireAdmin, async (req, res) => {
+  try {
+    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
+    const result = await syncCatalogFromDb({ onlyIfEmpty: false });
+    res.json({
+      ok: true,
+      ...result,
+      message: `Synced ${result.createdGroups} table group(s), ${result.createdCategories} categor(ies), and ${result.addedSubcategories} subcategor(ies).`
+    });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({
+        error: 'Duplicate index conflict in MongoDB categories collection. Drop legacy single-field unique indexes (slug_1 / name_1) in Atlas and retry.'
+      });
+    }
+    res.status(500).json({ error: err.message || 'Could not sync from products' });
+  }
+});
+
 router.post('/categories', requireAdmin, async (req, res) => {
   try {
     if (!dbReady()) return res.status(503).json({ error: 'Database unavailable.' });
     const name = String(req.body?.name || '').trim();
     if (!name) return res.status(400).json({ error: 'Category name is required.' });
     const slug = String(req.body?.slug || name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const gender = String(req.body?.gender || 'All').trim() || 'All';
     const doc = await Category.create({
       name,
       slug,
       description: String(req.body?.description || '').trim(),
       image: String(req.body?.image || '').trim(),
-      gender: ['Men', 'Women', 'Unisex', 'All'].includes(req.body?.gender) ? req.body.gender : 'All',
+      gender,
       active: req.body?.active !== false
     });
     res.status(201).json({ ok: true, category: doc });

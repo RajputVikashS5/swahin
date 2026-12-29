@@ -29,12 +29,15 @@ router.post('/validate', requireUser, async (req, res) => {
   try {
     if (!dbReady()) return res.status(503).json({ error: 'Database unavailable. Please try again shortly.' });
 
-    const { address, coupon, paymentMethod = 'COD' } = req.body || {};
+    const { address, coupon, paymentMethod = 'Razorpay' } = req.body || {};
+    if (String(paymentMethod).toUpperCase() === 'COD') {
+      return res.status(400).json({ error: 'Cash on Delivery is no longer available. Please pay online via Razorpay.' });
+    }
     if (!address || !address.name || !address.pin) {
       return res.status(400).json({ error: 'Delivery address with name and PIN code is required.' });
     }
 
-    const { quote } = await checkoutService.validateCheckout(req, { address, coupon, paymentMethod });
+    const { quote } = await checkoutService.validateCheckout(req, { address, coupon, paymentMethod: 'Razorpay' });
 
     res.json({
       ok: true,
@@ -44,7 +47,7 @@ router.post('/validate', requireUser, async (req, res) => {
         discount: quote.discount,
         total: quote.total
       },
-      eligibleFor: paymentMethod === 'COD' ? 'COD' : 'Razorpay'
+      eligibleFor: 'Razorpay'
     });
   } catch (e) {
     res.status(e.statusCode || 500).json({ error: e.message || 'Could not validate checkout' });
@@ -59,12 +62,15 @@ router.post('/session', requireUser, async (req, res) => {
   try {
     if (!dbReady()) return res.status(503).json({ error: 'Database unavailable. Please try again shortly.' });
 
-    const { address, coupon, paymentMethod = 'COD' } = req.body || {};
+    const { address, coupon, paymentMethod = 'Razorpay' } = req.body || {};
+    if (String(paymentMethod).toUpperCase() === 'COD') {
+      return res.status(400).json({ error: 'Cash on Delivery is no longer available. Please pay online via Razorpay.' });
+    }
     if (!address || !address.name || !address.pin) {
       return res.status(400).json({ error: 'Delivery address with name and PIN code is required.' });
     }
 
-    const session = await checkoutService.createCheckoutSession(req, { address, coupon, paymentMethod });
+    const session = await checkoutService.createCheckoutSession(req, { address, coupon, paymentMethod: 'Razorpay' });
 
     res.json({
       ok: true,
@@ -77,32 +83,10 @@ router.post('/session', requireUser, async (req, res) => {
 
 /**
  * POST /api/checkout/session/:id/confirm
- * Confirm a COD order
+ * COD disabled
  */
-router.post('/session/:id/confirm', requireUser, async (req, res) => {
-  try {
-    if (!dbReady()) return res.status(503).json({ error: 'Database unavailable. Please try again shortly.' });
-
-    const pending = await PendingPayment.findOne({ internalId: req.params.id, status: 'pending' }).lean();
-    if (!pending) {
-      return res.status(404).json({ error: 'Checkout session not found or expired. Please start again.' });
-    }
-    if (pending.userId && String(pending.userId) !== String(req.user.id)) {
-      return res.status(403).json({ error: 'Not authorized for this checkout session.' });
-    }
-
-    const result = await checkoutService.confirmCodOrder(req, req.params.id);
-
-    res.json({
-      ok: true,
-      orderId: result.order.id,
-      total: result.order.total,
-      paymentStatus: 'Pending',
-      alreadyProcessed: result.alreadyProcessed || false
-    });
-  } catch (e) {
-    res.status(e.statusCode || 500).json({ error: e.message || 'Could not confirm order' });
-  }
+router.post('/session/:id/confirm', requireUser, async (_req, res) => {
+  return res.status(400).json({ error: 'Cash on Delivery is disabled. Please complete payment online via Razorpay.' });
 });
 
 /**
@@ -115,7 +99,7 @@ router.post('/session/:id/payment', requireUser, async (req, res) => {
 
     const razorpayReady = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
     if (!razorpayReady) {
-      return res.status(503).json({ error: 'Online payment is not configured. Use Cash on Delivery.' });
+      return res.status(503).json({ error: 'Online payment is currently unavailable. Please try again later.' });
     }
 
     const pending = await PendingPayment.findOne({ internalId: req.params.id, status: 'pending' });

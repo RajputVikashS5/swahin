@@ -7,7 +7,7 @@ import '../styles/filters.css';
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
   { value: 'newest', label: 'Newest' },
-  { value: 'best', label: 'Best Selling' },
+  { value: 'best', label: 'Most Loved' },
   { value: 'low', label: 'Price: Low to High' },
   { value: 'high', label: 'Price: High to Low' },
 ];
@@ -181,86 +181,14 @@ export default function ProductsPage() {
         <SortDropdown value={sort} onChange={setSort} />
       </div>
 
-      <div className="listing-layout">
-        <aside className="filters swah-filters-card" id="filters">
-          <div className="swah-filters-head">
-            <h3>FILTERS</h3>
-            {hasFilters && (
-              <button type="button" className="swah-filters-clear" onClick={clearFilters}>
-                Clear all
-              </button>
-            )}
-          </div>
-
-          <div className="swah-filter-group">
-            <span className="swah-filter-title">Gender</span>
-            <div className="swah-filter-pills">
-              {['All', 'Men', 'Women'].map((g) => {
-                const active = g === 'All' ? !gender : String(gender).toLowerCase() === g.toLowerCase();
-                return (
-                  <button
-                    key={g}
-                    type="button"
-                    className={`swah-filter-pill${active ? ' active' : ''}`}
-                    onClick={() => updateParam('gender', g === 'All' ? '' : g)}
-                  >
-                    {g}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {dynamicCategories.length > 0 && (
-            <div className="swah-filter-group">
-              <span className="swah-filter-title">Category</span>
-              <div className="swah-filter-pills">
-                {dynamicCategories.map((c) => {
-                  const active = Boolean(category && category.toLowerCase() === c.toLowerCase());
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`swah-filter-pill${active ? ' active' : ''}`}
-                      onClick={() => updateParam('category', active ? '' : c)}
-                    >
-                      {c}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {dynamicSubcategories.length > 0 && (
-            <div className="swah-filter-group">
-              <span className="swah-filter-title">Subcategory</span>
-              <div className="swah-filter-pills">
-                {dynamicSubcategories.map((sub) => {
-                  const active = Boolean(subcategory && subcategory.toLowerCase() === sub.toLowerCase());
-                  return (
-                    <button
-                      key={sub}
-                      type="button"
-                      className={`swah-filter-pill${active ? ' active' : ''}`}
-                      onClick={() => updateParam('subcategory', active ? '' : sub)}
-                    >
-                      {sub}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </aside>
-
+      <div className="wrap" style={{ paddingBottom: '48px' }}>
         <div className="product-grid" id="listingProducts">
           {items.length === 0 && (
             <div className="empty">
-              <p style={{ margin: '0 0 12px' }}>No products found matching your filters.</p>
+              <p style={{ margin: '0 0 12px' }}>No products found here yet.</p>
               {hasFilters && (
                 <button type="button" className="btn small ghost" onClick={clearFilters}>
-                  Reset filters
+                  View all products
                 </button>
               )}
             </div>

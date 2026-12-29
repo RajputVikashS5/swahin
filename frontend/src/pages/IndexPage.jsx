@@ -4,6 +4,7 @@ import { money, escapeHTML, resolveAssetUrl } from '../utils/index';
 
 export default function IndexPage() {
   const [products, setProducts] = useState([]);
+  const [tableGroups, setTableGroups] = useState([]);
   const [categories, setCategories] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [showHomeReviews, setShowHomeReviews] = useState(true);
@@ -16,13 +17,16 @@ export default function IndexPage() {
 
     const load = async () => {
       try {
-        const [prodRes, sfRes, catRes] = await Promise.all([
+        const [prodRes, sfRes, catRes, tgRes] = await Promise.all([
           fetch('/api/products'),
           fetch('/api/storefront'),
           fetch('/api/categories'),
+          fetch('/api/table-groups'),
         ]);
         const prodData = prodRes.ok ? await prodRes.json() : [];
         if (!cancelled) setProducts(prodData);
+        const tgData = tgRes.ok ? await tgRes.json() : { tableGroups: [] };
+        if (!cancelled && Array.isArray(tgData.tableGroups)) setTableGroups(tgData.tableGroups);
 
         if (sfRes.ok) {
           const sf = await sfRes.json();
@@ -134,7 +138,7 @@ export default function IndexPage() {
         );
       })()}
 
-      {/* ── Shop by Gender (Men / Women → Categories → Subcategories → Products) ── */}
+      {/* ── Table Groups (Men / Women / Custom → Categories → Subcategories → Products) ── */}
       <section className="section wrap">
         <div className="section-head">
           <div>
@@ -144,13 +148,14 @@ export default function IndexPage() {
           <Link className="nav-link" to="/categories">View all ↗</Link>
         </div>
         <div className="level-grid">
-          {['Men', 'Women'].map((g) => {
-            const gProds = products.filter(p => String(p.gender || '').toLowerCase() === g.toLowerCase() || String(p.gender || '').toLowerCase() === 'unisex');
-            const sampleCat = categories.find(c => c.gender === g && c.image);
+          {(tableGroups.length > 0 ? tableGroups : [{ name: 'Men' }, { name: 'Women' }]).map((tg) => {
+            const g = tg.name;
+            const gProds = products.filter(p => String(p.gender || '').toLowerCase() === g.toLowerCase() || (['men', 'women'].includes(g.toLowerCase()) && String(p.gender || '').toLowerCase() === 'unisex'));
+            const sampleCat = categories.find(c => String(c.gender || '').toLowerCase() === g.toLowerCase() && c.image);
             const sampleProd = gProds.find(p => Array.isArray(p.images) && p.images[0]);
-            const img = resolveAssetUrl(sampleCat?.image || sampleProd?.images?.[0] || '');
+            const img = resolveAssetUrl(tg.image || sampleCat?.image || sampleProd?.images?.[0] || '');
             return (
-              <Link key={g} className="level-card" to={`/products?gender=${encodeURIComponent(g)}`}>
+              <Link key={tg._id || g} className="level-card" to={`/categories?gender=${encodeURIComponent(g)}`}>
                 {img ? (
                   <img loading="lazy" src={img} alt={g} />
                 ) : (
@@ -158,7 +163,7 @@ export default function IndexPage() {
                 )}
                 <div className="level-copy">
                   <h3>{g}</h3>
-                  <span>Shop {g} →</span>
+                  <span>Explore {g} →</span>
                 </div>
               </Link>
             );
@@ -180,12 +185,12 @@ export default function IndexPage() {
         </div>
       </section>
 
-      {/* ── Best Sellers ───────────────────────────────────────────── */}
+      {/* ── Most Loved ─────────────────────────────────────────────── */}
       <section className="section wrap">
         <div className="section-head">
           <div>
             <span className="eyebrow">The community favourites</span>
-            <h2>BEST SELLERS</h2>
+            <h2>MOST LOVED</h2>
           </div>
           <div className="slider-actions">
             <button className="icon-btn" onClick={() => scrollSlider(bestSellersRef, -1)} aria-label="Previous">←</button>
@@ -193,7 +198,7 @@ export default function IndexPage() {
             <a className="nav-link" href="/products?sort=best">Shop all ↗</a>
           </div>
         </div>
-        <div className="product-grid product-slider best-slider" ref={bestSellersRef} aria-label="Best sellers">
+        <div className="product-grid product-slider best-slider" ref={bestSellersRef} aria-label="Most loved">
           {bestSellers.map((p) => <ProductCard key={p.id} p={p} />)}
         </div>
       </section>

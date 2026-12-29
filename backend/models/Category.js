@@ -17,7 +17,7 @@ const categorySchema = new mongoose.Schema(
     slug: { type: String, required: true, lowercase: true, trim: true },
     description: { type: String, default: '' },
     image: { type: String, default: '' },
-    gender: { type: String, enum: ['Men', 'Women', 'Unisex', 'All'], default: 'All', index: true },
+    gender: { type: String, default: 'All', trim: true, index: true },
     subcategories: [{ type: String }], // Kept synced for backward compatibility
     subcategoryItems: [subcategoryItemSchema],
     active: { type: Boolean, default: true }

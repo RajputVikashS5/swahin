@@ -1,56 +1,143 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { toast } from '../utils/index';
+import '../styles/footer.css';
+
+const SECTIONS = [
+  {
+    id: 'shop',
+    title: 'SHOP',
+    links: [
+      { label: 'Home', to: '/' },
+      { label: 'Shop all', to: '/products' },
+      { label: 'Categories', to: '/categories' },
+      { label: 'New Drops', to: '/products?sort=newest' },
+      { label: 'Most Loved', to: '/products?sort=best' },
+    ],
+  },
+  {
+    id: 'help',
+    title: 'HELP',
+    links: [
+      { label: 'Help centre', to: '/help' },
+      { label: 'Complaints & support', to: '/complaints' },
+      { label: 'Track orders', to: '/profile' },
+      { label: 'Shipping policy', to: '/shipping-policy' },
+      { label: 'Returns & refunds', to: '/return-refund' },
+    ],
+  },
+  {
+    id: 'quick',
+    title: 'QUICK LINKS',
+    links: [
+      { label: 'About SWAH.IN', to: '/about-swah' },
+      { label: 'Privacy policy', to: '/privacy-policy' },
+      { label: 'Terms & conditions', to: '/terms' },
+      { label: 'Instagram @swah.inn ↗', href: 'https://www.instagram.com/swah.inn' },
+    ],
+  },
+];
 
 export default function Footer() {
+  const [openId, setOpenId] = useState(null);
+
+  const toggle = (id) => {
+    setOpenId((prev) => (prev === id ? null : id));
+  };
+
   return (
-    <footer className="footer">
-      <div className="wrap">
-        <div className="footer-grid">
-          <div>
-            <div className="brand" style={{ textAlign: 'left', fontWeight: 800, letterSpacing: '0.12em', fontSize: '1.2rem' }}>SWAH.IN</div>
-            <p className="muted" style={{ maxWidth: '300px', marginTop: '8px', lineHeight: 1.6 }}>
-              Wear your identity. A considered edit of streetwear, gothic &amp; chrome pendants, accessories, and everyday essentials designed in India.
+    <footer className="swah-footer">
+      <div className="swah-footer-inner">
+        <div className="swah-footer-top">
+          <div className="swah-footer-brand">
+            <h2 className="swah-footer-logo">SWAH.IN</h2>
+            <p className="swah-footer-desc">
+              Wear your identity. A considered edit of streetwear, gothic &amp; chrome pendants, accessories, and everyday essentials designed in India — crafted to keep your vibe real and somehow always having what you didn&apos;t know you needed.
             </p>
-            <p className="eyebrow" style={{ marginTop: '16px' }}>Stay in the loop</p>
-            <form
-              className="search-box"
-              onSubmit={(e) => {
-                e.preventDefault();
-                toast('Thanks for subscribing!');
-                e.target.reset();
-              }}
-            >
-              <input type="email" required placeholder="Your email address" aria-label="Email address" />
-              <button className="btn small" type="submit">Join</button>
-            </form>
           </div>
-          <div>
-            <h4>Explore</h4>
-            <Link to="/">Home</Link>
-            <Link to="/products">Shop all</Link>
-            <Link to="/categories">Categories</Link>
-            <Link to="/about-swah">About SWAH.IN</Link>
+
+          <div className="swah-footer-grid">
+            {SECTIONS.map((sec) => {
+              const isOpen = openId === sec.id;
+              return (
+                <div key={sec.id} className={`swah-footer-section${isOpen ? ' open' : ''}`}>
+                  <button
+                    type="button"
+                    className="swah-footer-toggle"
+                    aria-expanded={isOpen}
+                    onClick={() => toggle(sec.id)}
+                  >
+                    <span>{sec.title}</span>
+                    <span className="swah-footer-plus" aria-hidden="true">
+                      {isOpen ? '−' : '+'}
+                    </span>
+                  </button>
+                  <nav className="swah-footer-links" aria-label={sec.title}>
+                    {sec.links.map((item) =>
+                      item.href ? (
+                        <a
+                          key={item.label}
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {item.label}
+                        </a>
+                      ) : (
+                        <Link key={item.label} to={item.to}>
+                          {item.label}
+                        </Link>
+                      )
+                    )}
+                  </nav>
+                </div>
+              );
+            })}
           </div>
-          <div>
-            <h4>Customer Care</h4>
-            <Link to="/help">Help centre</Link>
-            <Link to="/complaints">Complaints &amp; support</Link>
-            <Link to="/profile">Track orders</Link>
-            <a href="tel:+918218151644">Call: +91 8218151644</a>
-            <a href="mailto:support@swah.in">support@swah.in</a>
-          </div>
-          <div>
-            <h4>Policies &amp; Legal</h4>
-            <Link to="/shipping-policy">Shipping policy</Link>
-            <Link to="/return-refund">Returns &amp; refunds</Link>
-            <Link to="/privacy-policy">Privacy policy</Link>
-            <Link to="/terms">Terms &amp; conditions</Link>
-            <a href="https://www.instagram.com/swah.inn" target="_blank" rel="noopener noreferrer">Instagram @swah.inn ↗</a>
+
+          <div className="swah-footer-contact">
+            <h3 className="swah-footer-contact-title">CONTACT</h3>
+            <div className="swah-footer-pills">
+              <a className="swah-footer-pill" href="tel:+918218151644">
+                <span className="swah-footer-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                </span>
+                <span className="swah-footer-pill-text">
+                  <strong>Call:</strong> +91 8218151644
+                </span>
+              </a>
+
+              <a className="swah-footer-pill" href="mailto:support@swah.in">
+                <span className="swah-footer-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                </span>
+                <span className="swah-footer-pill-text">
+                  <strong>Email:</strong> support@swah.in
+                </span>
+              </a>
+
+              <div className="swah-footer-pill">
+                <span className="swah-footer-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                </span>
+                <span className="swah-footer-pill-text">
+                  <strong>SWAH.IN</strong> — India
+                </span>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="footer-bottom">
+
+        <div className="swah-footer-bottom">
           <span>© {new Date().getFullYear()} SWAH.IN. All rights reserved.</span>
-          <span>Secure payments via Razorpay &amp; Cash on Delivery · Made for those who move differently.</span>
+          <span>Secure online payments via Razorpay</span>
         </div>
       </div>
     </footer>

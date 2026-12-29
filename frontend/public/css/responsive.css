@@ -151,8 +151,9 @@ main > .product-detail {
 /* ── Compact Category Containers (Homepage + /categories) ─────── */
 .level-grid {
   display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
   gap: 16px !important;
+  margin: 18px 0 8px !important;
 }
 
 .level-card {

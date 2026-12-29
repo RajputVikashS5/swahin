@@ -206,7 +206,10 @@ export default function AdminPage() {
     api('/api/auth/me')
       .then(d => {
         setUser(d.user);
-        if (d.user?.isAdmin) loadDashboard();
+        if (d.user?.isAdmin) {
+          loadDashboard();
+          api('/api/admin/categories').then(res => setCategories(res.categories || [])).catch(() => {});
+        }
       })
       .catch(() => {});
   }, []);
@@ -1120,9 +1123,54 @@ export default function AdminPage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <FormField label="Name" value={productForm.name} onChange={e => setProductForm({ ...productForm, name: e.target.value })} required />
             <FormField label="Slug" value={productForm.slug} onChange={e => setProductForm({ ...productForm, slug: e.target.value })} required placeholder="auto-generated from name" />
-            <FormField label="Category" value={productForm.category} onChange={e => setProductForm({ ...productForm, category: e.target.value })} required />
-            <FormField label="Subcategory" value={productForm.subcategory} onChange={e => setProductForm({ ...productForm, subcategory: e.target.value })} />
-            <FormField label="Gender" type="select" value={productForm.gender} onChange={e => setProductForm({ ...productForm, gender: e.target.value })} options={['Men', 'Women', 'Unisex', 'All'].map(v => ({ value: v, label: v }))} />
+            {(() => {
+              const tableGroupOptions = Array.from(new Set(['Men', 'Women', 'Unisex', 'All', ...categories.map(c => c.gender).filter(Boolean)]));
+              const selectedGroupLower = String(productForm.gender || '').toLowerCase();
+              const matchingCats = categories.filter(c => {
+                if (!selectedGroupLower || selectedGroupLower === 'all' || selectedGroupLower === 'unisex') return true;
+                const cg = String(c.gender || '').toLowerCase();
+                return cg === selectedGroupLower || cg === 'all';
+              });
+              const categoryNames = Array.from(new Set([
+                ...matchingCats.map(c => c.name).filter(Boolean),
+                ...(productForm.category ? [productForm.category] : [])
+              ])).sort();
+
+              const selectedCatLower = String(productForm.category || '').toLowerCase();
+              const matchingCatDocs = matchingCats.filter(c => String(c.name || '').toLowerCase() === selectedCatLower);
+              const subNames = Array.from(new Set([
+                ...matchingCatDocs.flatMap(c => (c.subcategoryItems || []).map(s => s.name).filter(Boolean)),
+                ...matchingCatDocs.flatMap(c => (c.subcategories || []).filter(Boolean)),
+                ...(productForm.subcategory ? [productForm.subcategory] : [])
+              ])).sort();
+
+              return (
+                <>
+                  <FormField
+                    label="Table Group (Gender)"
+                    type="select"
+                    value={productForm.gender}
+                    onChange={e => setProductForm({ ...productForm, gender: e.target.value, category: '', subcategory: '' })}
+                    options={tableGroupOptions.map(v => ({ value: v, label: v }))}
+                  />
+                  <FormField
+                    label="Category"
+                    type="select"
+                    value={productForm.category}
+                    onChange={e => setProductForm({ ...productForm, category: e.target.value, subcategory: '' })}
+                    options={categoryNames.map(v => ({ value: v, label: v }))}
+                    required
+                  />
+                  <FormField
+                    label="Subcategory"
+                    type="select"
+                    value={productForm.subcategory}
+                    onChange={e => setProductForm({ ...productForm, subcategory: e.target.value })}
+                    options={subNames.map(v => ({ value: v, label: v }))}
+                  />
+                </>
+              );
+            })()}
             <FormField label="Status" type="select" value={productForm.status} onChange={e => setProductForm({ ...productForm, status: e.target.value })} options={['draft', 'active', 'archived', 'quarantined'].map(v => ({ value: v, label: v }))} />
             <FormField label="Price (INR)" type="number" value={productForm.price} onChange={e => setProductForm({ ...productForm, price: parseFloat(e.target.value) || 0 })} required />
             <FormField label="MRP (INR)" type="number" value={productForm.originalPrice} onChange={e => setProductForm({ ...productForm, originalPrice: parseFloat(e.target.value) || 0 })} />

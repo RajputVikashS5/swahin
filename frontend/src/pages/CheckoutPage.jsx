@@ -25,7 +25,7 @@ export function CheckoutPage() {
     state: '',
     pin: '',
     coupon: '',
-    paymentMethod: 'COD'
+    paymentMethod: 'Razorpay'
   });
 
   const [shippingQuote, setShippingQuote] = useState(null);
@@ -200,90 +200,71 @@ export function CheckoutPage() {
 
       const sessionId = sessionRes.internalId;
 
-      if (formData.paymentMethod === 'COD') {
-        const confirmRes = await api(`/api/checkout/session/${sessionId}/confirm`, {
-          method: 'POST'
-        });
+      const paymentRes = await api(`/api/checkout/session/${sessionId}/payment`, {
+        method: 'POST'
+      });
 
-        if (!confirmRes.ok) {
-          throw new Error('Could not confirm order');
-        }
+      if (!paymentRes.ok || !paymentRes.razorpayOrderId) {
+        throw new Error('Could not initiate payment');
+      }
 
-        const snapshot = buildInvoiceSnapshot({
-          orderId: confirmRes.orderId,
-          totalPaid: confirmRes.total,
-          paymentStatus: confirmRes.paymentStatus
-        });
-        clearCart();
-        localStorage.setItem('swah_last_order', JSON.stringify(snapshot));
-        navigate('/order-success');
-      } else {
-        const paymentRes = await api(`/api/checkout/session/${sessionId}/payment`, {
-          method: 'POST'
-        });
-
-        if (!paymentRes.ok || !paymentRes.razorpayOrderId) {
-          throw new Error('Could not initiate payment');
-        }
-
-        if (window.Razorpay) {
-          const rzpOptions = {
-            key: paymentRes.keyId,
-            amount: paymentRes.amount,
-            currency: paymentRes.currency,
-            name: 'SWAH.IN',
-            description: 'Order Payment',
-            order_id: paymentRes.razorpayOrderId,
-            handler: async (response) => {
-              try {
-                const verifyRes = await api(`/api/checkout/session/${sessionId}/verify-payment`, {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    razorpay_payment_id: response.razorpay_payment_id,
-                    razorpay_signature: response.razorpay_signature
-                  })
-                });
-
-                if (verifyRes.ok) {
-                  const snapshot = buildInvoiceSnapshot({
-                    orderId: verifyRes.orderId,
-                    totalPaid: verifyRes.total,
-                    paymentStatus: verifyRes.paymentStatus,
-                    paymentId: response.razorpay_payment_id
-                  });
-                  clearCart();
-                  localStorage.setItem('swah_last_order', JSON.stringify(snapshot));
-                  navigate('/order-success');
-                } else {
-                  setError('Payment verification failed. Please contact support.');
-                }
-              } catch (err) {
-                setError(err.message || 'Payment verification failed');
-              }
-            },
-            prefill: {
-              name: formData.name,
-              email: formData.email,
-              contact: formData.phone
-            },
-            theme: { color: '#b6ff00' }
-          };
-          const rzp = new window.Razorpay(rzpOptions);
-          rzp.on('payment.failed', async (failureResponse) => {
-            setError('Payment failed. You have not been charged for this attempt. You can try again.');
+      if (window.Razorpay) {
+        const rzpOptions = {
+          key: paymentRes.keyId,
+          amount: paymentRes.amount,
+          currency: paymentRes.currency,
+          name: 'SWAH.IN',
+          description: 'Order Payment',
+          order_id: paymentRes.razorpayOrderId,
+          handler: async (response) => {
             try {
-              await api(`/api/checkout/session/${sessionId}/payment-failed`, {
+              const verifyRes = await api(`/api/checkout/session/${sessionId}/verify-payment`, {
                 method: 'POST',
                 body: JSON.stringify({
-                  errorDescription: failureResponse?.error?.description || 'Payment failed'
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature
                 })
               });
-            } catch (_) { /* best-effort */ }
-          });
-          rzp.open();
-        } else {
-          alert('Razorpay SDK not loaded. Please ensure you are online.');
-        }
+
+              if (verifyRes.ok) {
+                const snapshot = buildInvoiceSnapshot({
+                  orderId: verifyRes.orderId,
+                  totalPaid: verifyRes.total,
+                  paymentStatus: verifyRes.paymentStatus,
+                  paymentId: response.razorpay_payment_id
+                });
+                clearCart();
+                localStorage.setItem('swah_last_order', JSON.stringify(snapshot));
+                navigate('/order-success');
+              } else {
+                setError('Payment verification failed. Please contact support.');
+              }
+            } catch (err) {
+              setError(err.message || 'Payment verification failed');
+            }
+          },
+          prefill: {
+            name: formData.name,
+            email: formData.email,
+            contact: formData.phone
+          },
+          theme: { color: '#b6ff00' }
+        };
+        const rzp = new window.Razorpay(rzpOptions);
+        rzp.on('payment.failed', async (failureResponse) => {
+          setError('Payment failed. You have not been charged for this attempt. You can try again.');
+          try {
+            await api(`/api/checkout/session/${sessionId}/payment-failed`, {
+              method: 'POST',
+              body: JSON.stringify({
+                errorDescription: failureResponse?.error?.description || 'Payment failed'
+              })
+            });
+          } catch (_) { /* best-effort */ }
+        });
+        rzp.open();
+      } else {
+        alert('Razorpay SDK not loaded. Please ensure you are online.');
       }
     } catch (err) {
       setError(err.message || 'Failed to process checkout. Please try again.');
@@ -386,14 +367,10 @@ export function CheckoutPage() {
           )}
 
           <h3 style={{ marginTop: '24px' }}>Payment</h3>
-          <label className="payment-choice" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <input type="radio" name="paymentMethod" value="COD" checked={formData.paymentMethod === 'COD'} onChange={handleInputChange} />
-            Cash on delivery (pay when you receive)
-          </label>
-          <label className="payment-choice" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-            <input type="radio" name="paymentMethod" value="Razorpay" checked={formData.paymentMethod === 'Razorpay'} onChange={handleInputChange} />
+          <div className="payment-choice" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+            <input type="radio" name="paymentMethod" value="Razorpay" checked readOnly />
             Online payment (Razorpay — UPI, Cards, NetBanking)
-          </label>
+          </div>
 
           <button
             className="btn"
@@ -401,7 +378,7 @@ export function CheckoutPage() {
             disabled={loading}
             style={{ opacity: loading ? 0.6 : 1, cursor: loading ? 'not-allowed' : 'pointer', width: '100%' }}
           >
-            {loading ? 'Processing...' : (formData.paymentMethod === 'COD' ? `Place order (COD) · ${money(total)}` : `Proceed to pay · ${money(total)}`)}
+            {loading ? 'Processing...' : `Proceed to pay · ${money(total)}`}
           </button>
         </form>
 

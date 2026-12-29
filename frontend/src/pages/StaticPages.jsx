@@ -163,7 +163,7 @@ export function HelpPage() {
         <h3>Orders &amp; Tracking</h3>
         <p>Sign in with your Google account and open <Link to="/profile">your profile</Link> to view order history and live status updates. Order confirmations and tracking updates are sent by email and WhatsApp.</p>
         <h3>Payments</h3>
-        <p>We support <strong>Cash on Delivery (COD)</strong> on eligible PIN codes and secure online payments via <strong>Razorpay</strong> (UPI, credit/debit cards, and NetBanking).</p>
+        <p>We accept secure online payments via <strong>Razorpay</strong> (UPI, credit/debit cards, and NetBanking).</p>
         <h3>Need Assistance?</h3>
         <p>Call us at <a href="tel:+918218151644">+91 8218151644</a> or email <a href="mailto:support@swah.in">support@swah.in</a>.</p>
       </section>
@@ -182,7 +182,7 @@ export function AboutSwahPage() {
       <h1>ABOUT SWAH.IN</h1>
       <section className="legal-copy" style={{ marginTop: '20px' }}>
         <p><strong>SWAH.IN</strong> — Wear your identity. We curate bold streetwear, statement pendants, accessories, and everyday essentials designed for those who move differently.</p>
-        <p>Every order ships across India with real-time status notifications via email and WhatsApp, transparent pricing in INR, and secure checkout powered by Razorpay and Cash on Delivery.</p>
+        <p>Every order ships across India with real-time status notifications via email and WhatsApp, transparent pricing in INR, and secure online checkout powered by Razorpay.</p>
         <p>Follow new drops on Instagram: <a href="https://www.instagram.com/swah.inn" target="_blank" rel="noopener noreferrer">@swah.inn</a></p>
         <Link className="btn" to="/products" style={{ marginTop: '12px' }}>Explore Collection</Link>
       </section>
@@ -198,7 +198,7 @@ export function TermsPage() {
       <section className="legal-copy" style={{ marginTop: '20px' }}>
         <p>By browsing or placing an order on <strong>SWAH.IN</strong>, you agree to the following terms:</p>
         <h3>Pricing &amp; Availability</h3>
-        <p>All prices are listed in Indian Rupees (INR). Product stock is reserved at checkout and confirmed once your COD or Razorpay payment order succeeds.</p>
+        <p>All prices are listed in Indian Rupees (INR). Product stock is reserved at checkout and confirmed once your Razorpay payment succeeds.</p>
         <h3>Account &amp; Security</h3>
         <p>Customer accounts use Google OAuth authentication. You are responsible for keeping your Google account secure and providing accurate delivery contact details.</p>
         <h3>Cancellations</h3>
@@ -235,7 +235,7 @@ export function ShippingPolicyPage() {
       <h1>SHIPPING &amp; RETURNS POLICY</h1>
       <section className="legal-copy" style={{ marginTop: '20px' }}>
         <h3>Shipping Across India</h3>
-        <p>Shipping charges, COD eligibility, and estimated delivery timelines are calculated automatically at checkout based on your 6-digit PIN code.</p>
+        <p>Shipping charges and estimated delivery timelines are calculated automatically at checkout based on your 6-digit PIN code.</p>
         <h3>Order Tracking</h3>
         <p>Once dispatched, tracking details (carrier &amp; tracking number) are emailed and messaged via WhatsApp, and remain visible in your <Link to="/profile">account profile</Link>.</p>
         <h3>Returns &amp; Refunds</h3>
@@ -272,6 +272,7 @@ export function CategoriesPage() {
   const gender = searchParams.get('gender') || '';
   const selectedCategory = searchParams.get('category') || '';
 
+  const [tableGroups, setTableGroups] = useState([]);
   const [categories, setCategories] = useState([]);
   const [allProducts, setAllProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -282,20 +283,24 @@ export function CategoriesPage() {
       setLoading(true);
       try {
         const qs = gender ? `?gender=${encodeURIComponent(gender)}` : '';
-        const [catRes, pRes] = await Promise.all([
+        const [catRes, pRes, tgRes] = await Promise.all([
           fetch(`/api/categories${qs}`),
-          fetch('/api/products')
+          fetch('/api/products'),
+          fetch('/api/table-groups')
         ]);
         const catData = catRes.ok ? await catRes.json() : { categories: [] };
         const products = pRes.ok ? await pRes.json() : [];
+        const tgData = tgRes.ok ? await tgRes.json() : { tableGroups: [] };
         if (!cancelled) {
           setAllProducts(products);
           setCategories(Array.isArray(catData.categories) ? catData.categories : []);
+          setTableGroups(Array.isArray(tgData.tableGroups) ? tgData.tableGroups : []);
         }
       } catch {
         if (!cancelled) {
           setCategories([]);
           setAllProducts([]);
+          setTableGroups([]);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -304,20 +309,21 @@ export function CategoriesPage() {
     return () => { cancelled = true; };
   }, [gender]);
 
-  // Step 1: No gender selected → Show Men & Women
+  // Step 1: No Table Group selected → Show Men, Women, and any custom Table Groups
   if (!gender) {
-    const genders = ['Men', 'Women'];
+    const groups = tableGroups.length > 0 ? tableGroups : [{ name: 'Men' }, { name: 'Women' }];
     return (
       <main className="wrap page-top">
         <span className="eyebrow">Step 1 · Collections</span>
-        <h1>SHOP BY GENDER</h1>
+        <h1>SHOP BY COLLECTION</h1>
         <div className="level-grid" style={{ marginTop: '20px' }}>
-          {genders.map((g) => {
-            const gProds = allProducts.filter(p => String(p.gender || '').toLowerCase() === g.toLowerCase() || String(p.gender || '').toLowerCase() === 'unisex');
-            const sampleCat = categories.find(c => c.gender === g && c.image);
-            const img = resolveAssetUrl(sampleCat?.image || gProds.find(p => p.images?.[0])?.images?.[0] || '');
+          {groups.map((tg) => {
+            const g = tg.name;
+            const gProds = allProducts.filter(p => String(p.gender || '').toLowerCase() === g.toLowerCase() || (['men', 'women'].includes(g.toLowerCase()) && String(p.gender || '').toLowerCase() === 'unisex'));
+            const sampleCat = categories.find(c => String(c.gender || '').toLowerCase() === g.toLowerCase() && c.image);
+            const img = resolveAssetUrl(tg.image || sampleCat?.image || gProds.find(p => p.images?.[0])?.images?.[0] || '');
             return (
-              <Link key={g} className="level-card" to={`/categories?gender=${encodeURIComponent(g)}`}>
+              <Link key={tg._id || g} className="level-card" to={`/categories?gender=${encodeURIComponent(g)}`}>
                 {img ? (
                   <img loading="lazy" src={img} alt={g} />
                 ) : (

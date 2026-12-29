@@ -3,6 +3,7 @@ const Product = require('../models/Product');
 const Review = require('../models/Review');
 const User = require('../models/User');
 const Category = require('../models/Category');
+const TableGroup = require('../models/TableGroup');
 const StoreSettings = require('../models/StoreSettings');
 const mongoose = require('mongoose');
 
@@ -121,18 +122,72 @@ router.get('/api/products', async (req, res) => {
   }
 });
 
+router.get('/api/table-groups', async (req, res) => {
+  try {
+    if (!isMongoConnected()) return res.json({ tableGroups: [] });
+
+    const [groups, catCounts, prodCounts] = await Promise.all([
+      TableGroup.find({ active: true }).sort({ order: 1, name: 1 }).lean(),
+      Category.aggregate([
+        { $match: { active: true } },
+        { $group: { _id: { $toLower: '$gender' }, count: { $sum: 1 }, sampleImage: { $first: '$image' } } }
+      ]),
+      Product.aggregate([
+        { $match: { status: 'active' } },
+        { $group: { _id: { $toLower: '$gender' }, count: { $sum: 1 }, sampleImage: { $first: { $arrayElemAt: ['$images', 0] } } } }
+      ])
+    ]);
+
+    const catMap = new Map(catCounts.map(c => [String(c._id || ''), c]));
+    const prodMap = new Map(prodCounts.map(p => [String(p._id || ''), p]));
+
+    const effective = groups.length > 0
+      ? groups
+      : [
+          { _id: 'default-men', name: 'Men', slug: 'men', description: '', image: '', order: 0, active: true },
+          { _id: 'default-women', name: 'Women', slug: 'women', description: '', image: '', order: 1, active: true }
+        ];
+
+    const unisexCount = prodMap.get('unisex')?.count || 0;
+    const allCatCount = catMap.get('all')?.count || 0;
+
+    const tableGroups = effective.map(g => {
+      const key = String(g.name || '').toLowerCase();
+      const cStat = catMap.get(key);
+      const pStat = prodMap.get(key);
+      return {
+        ...g,
+        categoryCount: (cStat?.count || 0) + (key !== 'all' ? allCatCount : 0),
+        productCount: (pStat?.count || 0) + (['men', 'women'].includes(key) ? unisexCount : 0),
+        image: g.image || cStat?.sampleImage || pStat?.sampleImage || ''
+      };
+    });
+
+    res.json({ tableGroups });
+  } catch (err) {
+    console.error('/api/table-groups error:', err);
+    res.status(500).json({ error: 'Could not load table groups.' });
+  }
+});
+
 router.get('/api/categories', async (req, res) => {
   try {
     if (!isMongoConnected()) return res.json({ categories: [] });
     const genderFilter = String(req.query.gender || '').trim();
     const catQuery = { active: true };
-    if (genderFilter && ['Men', 'Women', 'Unisex'].includes(genderFilter)) {
-      catQuery.gender = { $in: [genderFilter, 'All', 'Unisex'] };
+    if (genderFilter && genderFilter.toLowerCase() !== 'all') {
+      catQuery.$or = [
+        { gender: new RegExp('^' + escapeRegex(genderFilter) + '$', 'i') },
+        { gender: { $in: ['All', 'Unisex'] } }
+      ];
     }
 
     const prodMatch = { status: 'active' };
-    if (genderFilter && ['Men', 'Women', 'Unisex'].includes(genderFilter)) {
-      prodMatch.gender = { $in: [genderFilter, 'Unisex'] };
+    if (genderFilter && genderFilter.toLowerCase() !== 'all') {
+      prodMatch.$or = [
+        { gender: new RegExp('^' + escapeRegex(genderFilter) + '$', 'i') },
+        { gender: new RegExp('^unisex$', 'i') }
+      ];
     }
 
     const [categories, catCounts, subCounts] = await Promise.all([

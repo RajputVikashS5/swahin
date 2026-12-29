@@ -207,6 +207,18 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`SWAH.IN API running on port ${PORT}`));
 connect();
 
+// Auto-sync storefront Table Groups, Categories & Subcategories into MongoDB on first startup
+const { syncCatalogFromDb } = require('./utils/syncCatalog');
+mongoose.connection.once('open', () => {
+  syncCatalogFromDb({ onlyIfEmpty: true })
+    .then((r) => {
+      if (!r.skipped) {
+        console.log(`Synced catalog: +${r.createdGroups} groups, +${r.createdCategories} categories, +${r.addedSubcategories} subcategories`);
+      }
+    })
+    .catch((err) => console.warn('Auto catalog sync skipped:', err.message));
+});
+
 // Start the reservation sweeper (releases expired checkout reservations)
 const { startSweeper } = require('./services/reservationSweeper');
 startSweeper();
