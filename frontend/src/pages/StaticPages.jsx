@@ -331,7 +331,6 @@ export function CategoriesPage() {
                 )}
                 <div className="level-copy">
                   <h2>{g}</h2>
-                  <span>{gProds.length} {gProds.length === 1 ? 'product' : 'products'} →</span>
                 </div>
               </Link>
             );
@@ -416,7 +415,6 @@ export function CategoriesPage() {
                     )}
                     <div className="level-copy">
                       <h2>{s.name}</h2>
-                      <span>{s.productCount ? `${s.productCount} products →` : 'View products →'}</span>
                     </div>
                   </Link>
                 );
@@ -462,11 +460,6 @@ export function CategoriesPage() {
                 )}
                 <div className="level-copy">
                   <h2>{c.name}</h2>
-                  <span>
-                    {hasSubs
-                      ? `${c.subcategoryItems.length} subcategories →`
-                      : `${c.productCount || 0} products →`}
-                  </span>
                 </div>
               </Link>
             );

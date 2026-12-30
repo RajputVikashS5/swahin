@@ -32,7 +32,6 @@ const SECTIONS = [
       { label: 'About SWAH.IN', to: '/about-swah' },
       { label: 'Privacy policy', to: '/privacy-policy' },
       { label: 'Terms & conditions', to: '/terms' },
-      { label: 'Instagram @swah.inn ↗', href: 'https://www.instagram.com/swah.inn' },
     ],
   },
 ];
@@ -120,17 +119,18 @@ export default function Footer() {
                 </span>
               </a>
 
-              <div className="swah-footer-pill">
+              <a className="swah-footer-pill" href="https://www.instagram.com/swah.inn" target="_blank" rel="noopener noreferrer">
                 <span className="swah-footer-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                    <circle cx="12" cy="10" r="3" />
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
                   </svg>
                 </span>
                 <span className="swah-footer-pill-text">
-                  <strong>SWAH.IN</strong> — India
+                  <strong>Instagram:</strong> @swah.inn
                 </span>
-              </div>
+              </a>
             </div>
           </div>
         </div>

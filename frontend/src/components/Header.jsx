@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext.jsx';
 
 const profileIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.4"/><path d="M5.2 20a6.8 6.8 0 0 1 13.6 0"/></svg>';
+const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>';
 const bagIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
 
 function CategoryTree({ gender, categories, legacyData, onNavigate }) {
@@ -77,15 +78,34 @@ function CategoryTree({ gender, categories, legacyData, onNavigate }) {
 export default function Header() {
   const { settings, cartCount, user, logout } = useStore();
   const location = useLocation();
+  const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef(null);
   const [scrolled, setScrolled] = useState(false);
   const [sessionWarning, setSessionWarning] = useState(null);
   const [dbCategories, setDbCategories] = useState([]);
 
-  // Always close sidebar drawer on any route/query navigation
+  // Close menus & inline search on navigation
   useEffect(() => {
     setDrawerOpen(false);
+    setSearchOpen(false);
   }, [location.pathname, location.search]);
+
+  // Auto-focus inline search input when opened & allow Escape to close
+  useEffect(() => {
+    if (!searchOpen) return;
+    const t = setTimeout(() => searchInputRef.current?.focus(), 40);
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSearchOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [searchOpen]);
 
   // Load live Gender -> Category -> Subcategory tree for the sidebar
   useEffect(() => {
@@ -122,13 +142,12 @@ export default function Header() {
         const data = await d.json();
         const session = data.session;
 
-        // Warn at 80% of timeout or when session will expire soon
         const timeLeft = user.isAdmin
           ? session.timeoutInAdmin
           : session.timeoutInCustomer;
 
         let warning = null;
-        if (timeLeft <= 300 && timeLeft > 0) { // 5 minutes left
+        if (timeLeft <= 300 && timeLeft > 0) {
           warning = {
             type: 'warning',
             message: `Your session will expire in ${Math.ceil(timeLeft / 60)} minutes.`
@@ -141,19 +160,17 @@ export default function Header() {
         }
 
         setSessionWarning(warning);
-      } catch (e) {
+      } catch {
         // Ignore session check errors
       }
     };
 
     checkSession();
-    const interval = setInterval(checkSession, 60000); // Check every minute
+    const interval = setInterval(checkSession, 60000);
     return () => clearInterval(interval);
   }, [user]);
 
-  const handleSessionWarningDismiss = () => {
-    setSessionWarning(null);
-  };
+  const handleSessionWarningDismiss = () => setSessionWarning(null);
 
   const handleLogout = async () => {
     try {
@@ -164,6 +181,22 @@ export default function Header() {
   };
 
   const toggleMenu = (force) => setDrawerOpen((cur) => (force === undefined ? !cur : force));
+
+  const openSearch = () => {
+    setDrawerOpen(false);
+    setSearchOpen(true);
+  };
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    if (q) {
+      navigate(`/products?q=${encodeURIComponent(q)}`);
+    } else {
+      navigate('/products');
+    }
+  };
 
   const Bag = ({ mobile }) => (
     <Link
@@ -203,21 +236,70 @@ export default function Header() {
         </div>
       )}
 
-      <header className="navbar">
-        <div className="nav-left">
-          <button className="icon-btn menu-trigger" aria-label="Open menu" onClick={() => toggleMenu()}>☰</button>
-          <Bag mobile />
-        </div>
-        <Link className="brand" to="/" aria-label="SWAH.IN home">
-          <img src="/assets/logo/swah-logo-white.png" alt="SWAH.IN" />
-        </Link>
-        <div className="nav-right">
-          <Link className="icon-btn profile-nav" to={user ? '/profile' : '/login'} aria-label={user ? 'Profile' : 'Login'} title={user ? 'Profile' : 'Login / Profile'}>
-            <span dangerouslySetInnerHTML={{ __html: profileIcon }} />
-          </Link>
-          <Link className="icon-btn search-nav" to="/products" aria-label="Search">⌕</Link>
-          <Bag />
-        </div>
+      <header className={`navbar${searchOpen ? ' navbar-searching' : ''}`}>
+        {searchOpen ? (
+          <form className="navbar-inline-search" onSubmit={handleSearchSubmit} role="search">
+            <span className="navbar-inline-search-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: searchIcon }} />
+            <input
+              ref={searchInputRef}
+              type="search"
+              className="navbar-inline-search-input"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search hoodies, pendants, winter wear..."
+              aria-label="Search products"
+              autoComplete="off"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="navbar-inline-search-clear"
+                aria-label="Clear search"
+                onClick={() => {
+                  setSearchQuery('');
+                  searchInputRef.current?.focus();
+                }}
+              >
+                ×
+              </button>
+            )}
+            <button type="submit" className="btn small navbar-inline-search-submit">Search</button>
+            <button
+              type="button"
+              className="navbar-inline-search-close"
+              aria-label="Close search"
+              onClick={() => setSearchOpen(false)}
+            >
+              ×
+            </button>
+          </form>
+        ) : (
+          <>
+            <div className="nav-left">
+              <button className="icon-btn menu-trigger" aria-label="Open menu" onClick={() => toggleMenu()}>☰</button>
+              <Bag mobile />
+            </div>
+            <Link className="brand" to="/" aria-label="SWAH.IN home">
+              <img src="/assets/logo/swah-logo-white.png" alt="SWAH.IN" />
+            </Link>
+            <div className="nav-right">
+              <Link className="icon-btn profile-nav" to={user ? '/profile' : '/login'} aria-label={user ? 'Profile' : 'Login'} title={user ? 'Profile' : 'Login / Profile'}>
+                <span dangerouslySetInnerHTML={{ __html: profileIcon }} />
+              </Link>
+              <button
+                type="button"
+                className="icon-btn search-nav"
+                aria-label="Search products"
+                aria-expanded={searchOpen}
+                title="Search"
+                onClick={openSearch}
+              >
+                <span dangerouslySetInnerHTML={{ __html: searchIcon }} />
+              </button>
+              <Bag />
+            </div>
+          </>
+        )}
       </header>
 
       <div

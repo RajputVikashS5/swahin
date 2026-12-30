@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext.jsx';
 import { money, toast, resolveAssetUrl } from '../utils/index';
+import { semanticSearchProducts } from '../utils/semanticSearch.js';
 import '../styles/filters.css';
 
 const SORT_OPTIONS = [
@@ -82,6 +83,7 @@ export default function ProductsPage() {
   const subcategory = searchParams.get('subcategory');
   const gender = searchParams.get('gender');
   const type = searchParams.get('type');
+  const collection = searchParams.get('collection');
   const q = searchParams.get('q');
   const sort = searchParams.get('sort') || 'featured';
 
@@ -98,6 +100,8 @@ export default function ProductsPage() {
 
   // Derive the filtered/sorted list from allItems + current query params.
   let items = allItems.filter((p) => {
+    if (collection === 'new-drops' && !(p.badges || []).some((b) => /new/i.test(b))) return false;
+    if (collection === 'most-loved' && !(p.badges || []).includes('Bestseller')) return false;
     if (category && String(p.category).toLowerCase() !== category.toLowerCase()) return false;
     if (subcategory && String(p.subcategory).toLowerCase() !== subcategory.toLowerCase()) return false;
     if (gender && gender !== 'All') {
@@ -105,19 +109,17 @@ export default function ProductsPage() {
       if (pg !== gender.toLowerCase() && pg !== 'unisex') return false;
     }
     if (type && String(p.productType || '').toLowerCase() !== type.toLowerCase()) return false;
-    if (q) {
-      const ql = q.toLowerCase();
-      return [p.name, p.category, p.subcategory, p.productType].some((v) =>
-        String(v ?? '').toLowerCase().includes(ql),
-      );
-    }
     return true;
   });
+
+  if (q) {
+    items = semanticSearchProducts(items, q);
+  }
 
   if (sort === 'low') items = [...items].sort((a, b) => a.price - b.price);
   if (sort === 'high') items = [...items].sort((a, b) => b.price - a.price);
   if (sort === 'newest')
-    items = [...items.filter((p) => (p.badges || []).includes('New Arrival')), ...items.filter((p) => !(p.badges || []).includes('New Arrival'))];
+    items = [...items.filter((p) => (p.badges || []).some((b) => /new/i.test(b))), ...items.filter((p) => !(p.badges || []).some((b) => /new/i.test(b)))];
   if (sort === 'best')
     items = [...items.filter((p) => (p.badges || []).includes('Bestseller')), ...items.filter((p) => !(p.badges || []).includes('Bestseller'))];
 
@@ -142,7 +144,7 @@ export default function ProductsPage() {
     setSearchParams(params, { replace: true });
   };
 
-  const hasFilters = Boolean(category || subcategory || gender || type || q);
+  const hasFilters = Boolean(category || subcategory || gender || type || collection || q);
 
   const addToCart = async (p) => {
     try {
@@ -153,23 +155,36 @@ export default function ProductsPage() {
     }
   };
 
-  const title = type || subcategory || category || gender || (q ? 'SEARCH RESULTS' : 'SHOP ALL');
-  const subtitle = q
-    ? `Results for “${q}”`
-    : type
-      ? `Explore ${type}`
-      : subcategory
-        ? `Explore ${subcategory}`
-        : gender
-          ? `Explore the ${gender} collection`
-          : 'Find your next everyday essential.';
+  const eyebrow = collection === 'new-drops'
+    ? 'Just landed'
+    : collection === 'most-loved'
+      ? 'The community favourites'
+      : 'The full collection';
+  const title = collection === 'new-drops'
+    ? 'NEW DROPS'
+    : collection === 'most-loved'
+      ? 'MOST LOVED'
+      : (type || subcategory || category || gender || (q ? 'SEARCH RESULTS' : 'SHOP ALL'));
+  const subtitle = collection === 'new-drops'
+    ? 'All products under New Drops.'
+    : collection === 'most-loved'
+      ? 'All products under Most Loved.'
+      : q
+        ? `Results for “${q}”`
+        : type
+          ? `Explore ${type}`
+          : subcategory
+            ? `Explore ${subcategory}`
+            : gender
+              ? `Explore the ${gender} collection`
+              : 'Find your next everyday essential.';
 
   if (loading) return <div className="loading">Loading products…</div>;
 
   return (
     <main>
       <section className="page-top">
-        <span className="eyebrow">The full collection</span>
+        <span className="eyebrow">{eyebrow}</span>
         <h1 id="listingTitle">{title}</h1>
         <p className="muted" id="listingSubtitle">{subtitle}</p>
       </section>

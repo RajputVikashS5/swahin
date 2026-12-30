@@ -73,12 +73,11 @@ export default function IndexPage() {
     return () => { cancelled = true; };
   }, []);
 
-  const newDrops = products
-    .filter((p) => (p.badges || []).some((b) => /new/i.test(b)))
-    .slice(0, 8);
-  const bestSellers = products
-    .filter((p) => (p.badges || []).includes('Bestseller'))
-    .slice(0, 8);
+  const SLIDER_LIMIT = 10;
+  const allNewDrops = products.filter((p) => (p.badges || []).some((b) => /new/i.test(b)));
+  const newDrops = allNewDrops.slice(0, SLIDER_LIMIT);
+  const allBestSellers = products.filter((p) => (p.badges || []).includes('Bestseller'));
+  const bestSellers = allBestSellers.slice(0, SLIDER_LIMIT);
 
   const scrollSlider = (ref, dir) => {
     const el = ref.current;
@@ -108,6 +107,22 @@ export default function IndexPage() {
       </article>
     );
   };
+
+  const ViewAllCard = ({ to, label }) => (
+    <Link className="product-card slider-view-all-card" to={to} aria-label={`View all ${label}`}>
+      <div className="slider-view-all-inner">
+        <span className="slider-view-all-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <h3>VIEW ALL</h3>
+      </div>
+    </Link>
+  );
 
   return (
     <main>
@@ -163,7 +178,6 @@ export default function IndexPage() {
                 )}
                 <div className="level-copy">
                   <h3>{g}</h3>
-                  <span>Explore {g} →</span>
                 </div>
               </Link>
             );
@@ -178,10 +192,13 @@ export default function IndexPage() {
             <span className="eyebrow">Just landed</span>
             <h2>NEW DROPS</h2>
           </div>
-          <a className="nav-link" href="/products?sort=newest">View all ↗</a>
+          <Link className="nav-link" to="/products?collection=new-drops">View all ↗</Link>
         </div>
         <div className="product-grid product-slider" ref={newDropsRef} aria-label="New drops">
           {newDrops.map((p) => <ProductCard key={p.id} p={p} />)}
+          {allNewDrops.length > 0 && (
+            <ViewAllCard to="/products?collection=new-drops" label="New Drops" />
+          )}
         </div>
       </section>
 
@@ -195,11 +212,14 @@ export default function IndexPage() {
           <div className="slider-actions">
             <button className="icon-btn" onClick={() => scrollSlider(bestSellersRef, -1)} aria-label="Previous">←</button>
             <button className="icon-btn" onClick={() => scrollSlider(bestSellersRef, 1)} aria-label="Next">→</button>
-            <a className="nav-link" href="/products?sort=best">Shop all ↗</a>
+            <Link className="nav-link" to="/products?collection=most-loved">Shop all ↗</Link>
           </div>
         </div>
         <div className="product-grid product-slider best-slider" ref={bestSellersRef} aria-label="Most loved">
           {bestSellers.map((p) => <ProductCard key={p.id} p={p} />)}
+          {allBestSellers.length > 0 && (
+            <ViewAllCard to="/products?collection=most-loved" label="Most Loved" />
+          )}
         </div>
       </section>
 
