@@ -79,13 +79,6 @@ export default function IndexPage() {
   const allBestSellers = products.filter((p) => (p.badges || []).includes('Bestseller'));
   const bestSellers = allBestSellers.slice(0, SLIDER_LIMIT);
 
-  const scrollSlider = (ref, dir) => {
-    const el = ref.current;
-    if (!el) return;
-    const step = Math.max(240, el.clientWidth * 0.8);
-    el.scrollBy({ left: dir * step, behavior: 'smooth' });
-  };
-
   const ProductCard = ({ p }) => {
     const images = (Array.isArray(p.images) ? p.images : []).filter(Boolean);
     const src = resolveAssetUrl(images[0]) || '/assets/banners/hero-banner.jpg';
@@ -209,11 +202,7 @@ export default function IndexPage() {
             <span className="eyebrow">The community favourites</span>
             <h2>MOST LOVED</h2>
           </div>
-          <div className="slider-actions">
-            <button className="icon-btn" onClick={() => scrollSlider(bestSellersRef, -1)} aria-label="Previous">←</button>
-            <button className="icon-btn" onClick={() => scrollSlider(bestSellersRef, 1)} aria-label="Next">→</button>
-            <Link className="nav-link" to="/products?collection=most-loved">Shop all ↗</Link>
-          </div>
+          <Link className="nav-link" to="/products?collection=most-loved">Shop all ↗</Link>
         </div>
         <div className="product-grid product-slider best-slider" ref={bestSellersRef} aria-label="Most loved">
           {bestSellers.map((p) => <ProductCard key={p.id} p={p} />)}

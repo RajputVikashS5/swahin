@@ -728,12 +728,20 @@ async function sendAdminNewUserAlert(user) {
 
 /**
  * Send admin email alert when a new order is placed.
+ * Sends to all provided recipient emails (e.g. users with Order Manager role),
+ * falling back to ADMIN_ALERT_EMAIL if no recipients are supplied.
  * @param {Object} order - Order document from MongoDB
+ * @param {string|string[]} [recipients] - Email address(es) to notify
  * @returns {Promise<boolean>}
  */
-async function sendAdminNewOrderAlert(order) {
-  const to = process.env.ADMIN_ALERT_EMAIL;
-  if (!to || !order) return false;
+async function sendAdminNewOrderAlert(order, recipients) {
+  if (!order) return false;
+  const rawList = Array.isArray(recipients)
+    ? recipients
+    : (recipients ? [recipients] : (process.env.ADMIN_ALERT_EMAIL ? [process.env.ADMIN_ALERT_EMAIL] : []));
+  const recipientList = [...new Set(rawList.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))];
+  if (!recipientList.length) return false;
+
   const storeUrl = process.env.STOREFRONT_URL || 'https://swah.in';
   const c = order.customer || {};
   const rows = (order.items || []).map(item => `
@@ -777,20 +785,28 @@ async function sendAdminNewOrderAlert(order) {
     </body>
     </html>
   `;
-  try {
-    const info = await getTransporter().sendMail({
-      from: `"${getSender().name}" <${getSender().address}>`,
-      to,
-      subject: `[SWAH.IN] New Order #${order.id} — ₹${formatCurrency(order.total)} (${order.paymentMethod || 'Order'})`,
-      html: emailHTML
-    });
-    console.log(`✓ Admin new-order alert sent to ${to} (Order #${order.id}) [id: ${info.messageId}]`);
-    return true;
-  } catch (error) {
-    console.error('✗ Failed to send admin new-order alert:', error.message);
-    console.error('  SMTP attempt →', smtpDiag());
-    return false;
+
+  const subject = `[SWAH.IN] New Order #${order.id} — ₹${formatCurrency(order.total)} (${order.paymentMethod || 'Order'})`;
+  const from = `"${getSender().name}" <${getSender().address}>`;
+
+  const results = await Promise.allSettled(
+    recipientList.map((to) =>
+      getTransporter().sendMail({ from, to, subject, html: emailHTML }).then((info) => ({ to, info }))
+    )
+  );
+
+  let sentCount = 0;
+  for (let i = 0; i < results.length; i++) {
+    const r = results[i];
+    if (r.status === 'fulfilled') {
+      sentCount++;
+      console.log(`✓ Admin new-order alert sent to ${r.value.to} (Order #${order.id}) [id: ${r.value.info.messageId}]`);
+    } else {
+      console.error(`✗ Failed to send admin new-order alert to ${recipientList[i]}:`, r.reason?.message || r.reason);
+      console.error('  SMTP attempt →', smtpDiag());
+    }
   }
+  return sentCount > 0;
 }
 
 module.exports = {

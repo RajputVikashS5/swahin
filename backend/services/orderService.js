@@ -315,7 +315,10 @@ async function commitOrder(quote, { paymentMethod = 'COD', paymentStatus = 'Pend
         inventoryWarning = true; // sold past stock; keep order but flag it
       }
     }
-    const order = await Order.create(buildOrderDoc(inventoryWarning), session ? { session } : {});
+    const orderDocData = buildOrderDoc(inventoryWarning);
+    const order = session
+      ? (await Order.create([orderDocData], { session }))[0]
+      : await Order.create(orderDocData);
     if (quote.coupon) {
       await Coupon.updateOne(
         { code: String(quote.coupon).toLowerCase() },
@@ -324,13 +327,18 @@ async function commitOrder(quote, { paymentMethod = 'COD', paymentStatus = 'Pend
       ).catch(() => {});
     }
     for (const item of quote.items) {
-      await InventoryMovement.create({
+      const movementData = {
         productId: item.id,
         event: 'sale',
         quantity: item.qty,
         reference: id,
         updatedBy: 'system'
-      }, session ? { session } : {}).catch(() => {});
+      };
+      if (session) {
+        await InventoryMovement.create([movementData], { session }).catch(() => {});
+      } else {
+        await InventoryMovement.create(movementData).catch(() => {});
+      }
       await Product.updateOne(
         { id: item.id },
         { $inc: { salesCount: item.qty } },
@@ -356,9 +364,12 @@ async function commitOrder(quote, { paymentMethod = 'COD', paymentStatus = 'Pend
   let session;
   try {
     session = await mongoose.startSession();
-    const order = await session.withTransaction(async () => runWork(session));
+    let createdOrder = null;
+    await session.withTransaction(async () => {
+      createdOrder = await runWork(session);
+    });
     await session.endSession();
-    return order;
+    return createdOrder;
   } catch (err) {
     if (err instanceof InsufficientStockError) {
       await session.endSession().catch(() => {});

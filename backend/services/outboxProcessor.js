@@ -21,6 +21,30 @@ const {
 } = require('../utils/whatsappService');
 const Order = require('../models/Order');
 const User = require('../models/User');
+const Role = require('../models/Role');
+
+/**
+ * Resolve email addresses for all non-locked users assigned the Order Manager role.
+ * Falls back to ADMIN_ALERT_EMAIL if no Order Manager users exist.
+ */
+async function getOrderManagerRecipients() {
+  try {
+    const orderManagerRoles = await Role.find({ slug: 'order-manager' }).select('_id').lean();
+    const roleIds = orderManagerRoles.map((r) => r._id);
+    if (roleIds.length > 0) {
+      const users = await User.find({
+        role: { $in: roleIds },
+        isLocked: { $ne: true },
+        email: { $exists: true, $ne: '' }
+      }).select('email').lean();
+      const emails = [...new Set(users.map((u) => String(u.email || '').trim().toLowerCase()).filter(Boolean))];
+      if (emails.length > 0) return emails;
+    }
+  } catch (err) {
+    console.error('Failed to look up Order Manager recipients:', err.message);
+  }
+  return process.env.ADMIN_ALERT_EMAIL ? [process.env.ADMIN_ALERT_EMAIL.trim().toLowerCase()] : [];
+}
 
 /**
  * Outbox Event Processor
@@ -232,17 +256,19 @@ async function processEvent(event) {
       case 'admin.new_order': {
         const order = await Order.findOne({ id: payload.orderId }).lean();
         if (order) {
-          const adminEmail = process.env.ADMIN_ALERT_EMAIL;
-          if (adminEmail) {
-            const sent = await sendAdminNewOrderAlert(order);
+          const recipients = await getOrderManagerRecipients();
+          if (recipients.length > 0) {
+            const sent = await sendAdminNewOrderAlert(order, recipients);
             emailLogEntry = {
               eventType,
-              to: adminEmail,
+              to: recipients.join(', '),
               orderId: order.id,
               subject: `New Order ${order.id}`,
               status: sent ? 'sent' : 'failed',
               sentAt: new Date()
             };
+          } else {
+            console.warn(`[EMAIL] No Order Manager recipients found for Order #${order.id}`);
           }
 
           const waRes = await sendAdminNewOrderWhatsApp(order);
