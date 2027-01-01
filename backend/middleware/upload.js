@@ -56,28 +56,37 @@ const upload = multer({
 });
 
 // Additional middleware to validate file content after multer processes it
+function validateSingleFile(file) {
+  const filePath = file.path;
+  // Read first 12 bytes to check magic bytes (WebP needs bytes 0-3 and 8-11)
+  const buffer = Buffer.alloc(12);
+  const fd = fs.openSync(filePath, 'r');
+  fs.readSync(fd, buffer, 0, 12, 0);
+  fs.closeSync(fd);
+
+  const signature = validateImageSignature(buffer);
+  if (!signature) {
+    fs.unlinkSync(filePath);
+    throw new Error(`Invalid image content (${file.originalname}). File signature does not match a supported image format.`);
+  }
+  const mimeTypes = { jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' };
+  file.mimetype = mimeTypes[signature];
+}
+
 function validateUploadContent(req, res, next) {
-  if (!req.file) return next();
+  const files = req.file ? [req.file] : (Array.isArray(req.files) ? req.files : []);
+  if (files.length === 0) return next();
 
-  const filePath = req.file.path;
   try {
-    // Read first 12 bytes to check magic bytes (WebP needs bytes 0-3 and 8-11)
-    const buffer = Buffer.alloc(12);
-    const fd = fs.openSync(filePath, 'r');
-    fs.readSync(fd, buffer, 0, 12, 0);
-    fs.closeSync(fd);
-
-    const signature = validateImageSignature(buffer);
-    if (!signature) {
-      // Delete the invalid file
-      fs.unlinkSync(filePath);
-      return next(new Error('Invalid image content. File signature does not match a supported image format.'));
+    for (const file of files) {
+      validateSingleFile(file);
     }
-    // Re-set the correct mime type based on signature
-    const mimeTypes = { jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' };
-    req.file.mimetype = mimeTypes[signature];
     next();
   } catch (err) {
+    // Clean up any remaining uploaded files in batch on error
+    for (const file of files) {
+      try { if (file?.path && fs.existsSync(file.path)) fs.unlinkSync(file.path); } catch { /* ignore */ }
+    }
     next(err);
   }
 }

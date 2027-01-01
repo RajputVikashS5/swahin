@@ -200,6 +200,7 @@ export default function AdminPage() {
 
   // Loading states
   const [saving, setSaving] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   // Initial load
   useEffect(() => {
@@ -357,8 +358,10 @@ export default function AdminPage() {
       price: product.price || 0,
       originalPrice: product.originalPrice || 0,
       costPrice: product.costPrice || '',
+      stockQuantity: product.stockQuantity ?? 0,
       status: product.status || 'active',
       isFeatured: product.isFeatured || false,
+      badges: Array.isArray(product.badges) ? [...product.badges] : [],
       tags: (product.tags || []).join(', '),
       images: (product.images || []).join('\n'),
       primaryImage: product.primaryImage || '',
@@ -368,7 +371,8 @@ export default function AdminPage() {
     } : {
       name: '', slug: '', description: '', category: '', subcategory: '',
       productType: '', gender: 'Unisex', price: 0, originalPrice: 0, costPrice: '',
-      status: 'active', isFeatured: false, tags: '', images: '', primaryImage: '',
+      stockQuantity: 10,
+      status: 'active', isFeatured: false, badges: [], tags: '', images: '', primaryImage: '',
       seoTitle: '', seoDescription: '', variants: []
     };
 
@@ -385,7 +389,15 @@ export default function AdminPage() {
       const parsedImages = Array.isArray(productForm.images)
         ? productForm.images
         : String(productForm.images || '').split('\n').map((u) => u.trim()).filter(Boolean);
-      const formData = { ...productForm, tags: parsedTags, images: parsedImages, variants: productForm.variants || [] };
+      const parsedStock = Math.max(0, Math.floor(Number(productForm.stockQuantity) || 0));
+      const formData = {
+        ...productForm,
+        stockQuantity: parsedStock,
+        badges: Array.isArray(productForm.badges) ? productForm.badges : [],
+        tags: parsedTags,
+        images: parsedImages,
+        variants: productForm.variants || []
+      };
       if (productModal.mode === 'create') {
         await api('/api/admin/products', { method: 'POST', body: JSON.stringify(formData) });
         toast('Product created');
@@ -1175,46 +1187,200 @@ export default function AdminPage() {
             <FormField label="Price (INR)" type="number" value={productForm.price} onChange={e => setProductForm({ ...productForm, price: parseFloat(e.target.value) || 0 })} required />
             <FormField label="MRP (INR)" type="number" value={productForm.originalPrice} onChange={e => setProductForm({ ...productForm, originalPrice: parseFloat(e.target.value) || 0 })} />
             <FormField label="Cost Price (INR)" type="number" value={productForm.costPrice} onChange={e => setProductForm({ ...productForm, costPrice: e.target.value })} />
+            <FormField
+              label="Stock Quantity"
+              type="number"
+              value={productForm.stockQuantity ?? 0}
+              onChange={e => setProductForm({ ...productForm, stockQuantity: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+              placeholder="e.g. 10"
+              required
+            />
             <FormField label="Featured" type="select" value={productForm.isFeatured ? 'true' : 'false'} onChange={e => setProductForm({ ...productForm, isFeatured: e.target.value === 'true' })} options={[{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]} />
+          </div>
+
+          {/* Storefront Section Selector (New Drops / Most Loved) */}
+          <div style={{ padding: '14px 16px', borderRadius: '8px', border: '1px solid rgba(255,255,255,.12)', background: 'rgba(255,255,255,.03)' }}>
+            <span className="muted" style={{ display: 'block', fontSize: '0.85rem', marginBottom: '10px' }}>
+              Show Product In Section
+            </span>
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+              {[
+                { label: 'New Drops', badge: 'New Arrival' },
+                { label: 'Most Loved', badge: 'Bestseller' },
+              ].map(({ label, badge }) => {
+                const currentBadges = Array.isArray(productForm.badges) ? productForm.badges : [];
+                const active = badge === 'New Arrival'
+                  ? currentBadges.some((b) => /new/i.test(b))
+                  : currentBadges.includes(badge);
+                const toggleBadge = () => {
+                  let next;
+                  if (badge === 'New Arrival') {
+                    next = active
+                      ? currentBadges.filter((b) => !/new/i.test(b))
+                      : [...currentBadges, badge];
+                  } else {
+                    next = active
+                      ? currentBadges.filter((b) => b !== badge)
+                      : [...currentBadges, badge];
+                  }
+                  setProductForm({ ...productForm, badges: next });
+                };
+                return (
+                  <label
+                    key={badge}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '8px 14px',
+                      borderRadius: '999px',
+                      cursor: 'pointer',
+                      border: `1px solid ${active ? '#b6ff00' : 'rgba(255,255,255,.18)'}`,
+                      background: active ? 'rgba(182,255,0,.14)' : 'rgba(0,0,0,.25)',
+                      color: active ? '#b6ff00' : '#eee',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={active}
+                      onChange={toggleBadge}
+                      style={{ accentColor: '#b6ff00', width: '15px', height: '15px' }}
+                    />
+                    {label}
+                  </label>
+                );
+              })}
+            </div>
+            <p className="muted" style={{ fontSize: '0.78rem', margin: '8px 0 0' }}>
+              Selecting a section adds the matching storefront badge automatically so it appears in that homepage slider and collection page.
+            </p>
           </div>
 
           <FormField label="Description" type="textarea" value={productForm.description} onChange={e => setProductForm({ ...productForm, description: e.target.value })} rows={4} />
           <FormField label="Images (one per line)" type="textarea" value={productForm.images} onChange={e => setProductForm({ ...productForm, images: e.target.value })} rows={4} />
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '-10px', marginBottom: '6px' }}>
-            <label className="btn small ghost" style={{ cursor: 'pointer' }}>
-              + Upload Image (ImageKit / Local)
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '-10px', marginBottom: '6px', flexWrap: 'wrap' }}>
+            <label className="btn small ghost" style={{ cursor: uploadingImages ? 'wait' : 'pointer', opacity: uploadingImages ? 0.65 : 1 }}>
+              {uploadingImages ? 'Uploading photos...' : '+ Upload Multiple Photos'}
               <input
                 type="file"
                 accept="image/*"
+                multiple
                 hidden
+                disabled={uploadingImages}
                 onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
+                  const files = Array.from(e.target.files || []);
+                  if (!files.length) return;
+                  setUploadingImages(true);
                   try {
                     const fd = new FormData();
-                    fd.append('image', file);
-                    const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+                    files.forEach((f) => fd.append('images', f));
+                    const res = await fetch('/api/admin/upload-multiple', { method: 'POST', body: fd });
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || 'Upload failed');
-                    const current = Array.isArray(productForm.images)
-                      ? productForm.images.join('\n')
-                      : String(productForm.images || '');
-                    const nextImages = current.trim() ? `${current.trim()}\n${data.url}` : data.url;
-                    setProductForm(prev => ({
-                      ...prev,
-                      images: nextImages,
-                      primaryImage: prev.primaryImage || data.url
-                    }));
-                    toast(`Image uploaded (${data.storage === 'imagekit' ? 'ImageKit' : 'local'})`);
+                    const uploadedUrls = Array.isArray(data.urls) ? data.urls.filter(Boolean) : [];
+                    if (!uploadedUrls.length) throw new Error('No images were uploaded');
+                    setProductForm(prev => {
+                      const current = Array.isArray(prev.images)
+                        ? prev.images
+                        : String(prev.images || '').split('\n').map((u) => u.trim()).filter(Boolean);
+                      const merged = [...current, ...uploadedUrls];
+                      return {
+                        ...prev,
+                        images: merged.join('\n'),
+                        primaryImage: prev.primaryImage || merged[0] || ''
+                      };
+                    });
+                    toast(`${uploadedUrls.length} ${uploadedUrls.length === 1 ? 'photo' : 'photos'} uploaded (${data.storage === 'imagekit' ? 'ImageKit' : 'local'})`);
                   } catch (err) {
                     toast(err.message || 'Image upload failed');
                   } finally {
+                    setUploadingImages(false);
                     e.target.value = '';
                   }
                 }}
               />
             </label>
+            <span className="muted" style={{ fontSize: '0.78rem' }}>Select up to 15 images at once (JPG, PNG, WEBP, GIF · max 5MB each)</span>
           </div>
+          {(() => {
+            const previewList = (Array.isArray(productForm.images)
+              ? productForm.images
+              : String(productForm.images || '').split('\n').map((u) => u.trim()).filter(Boolean));
+            if (!previewList.length) return null;
+            return (
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                {previewList.map((url, idx) => {
+                  const isPrimary = (productForm.primaryImage || previewList[0]) === url;
+                  return (
+                    <div
+                      key={`${url}-${idx}`}
+                      style={{
+                        position: 'relative',
+                        width: '78px',
+                        borderRadius: '8px',
+                        overflow: 'hidden',
+                        border: `1px solid ${isPrimary ? '#b6ff00' : 'rgba(255,255,255,.16)'}`,
+                        background: '#111'
+                      }}
+                    >
+                      <img
+                        src={resolveAssetUrl(url)}
+                        alt={`Product preview ${idx + 1}`}
+                        style={{ width: '78px', height: '90px', objectFit: 'cover', display: 'block' }}
+                      />
+                      <button
+                        type="button"
+                        title="Remove image"
+                        onClick={() => {
+                          const next = previewList.filter((_, i) => i !== idx);
+                          setProductForm(prev => ({
+                            ...prev,
+                            images: next.join('\n'),
+                            primaryImage: prev.primaryImage === url ? (next[0] || '') : prev.primaryImage
+                          }));
+                        }}
+                        style={{
+                          position: 'absolute',
+                          top: '3px',
+                          right: '3px',
+                          width: '20px',
+                          height: '20px',
+                          borderRadius: '50%',
+                          border: 0,
+                          background: 'rgba(0,0,0,.78)',
+                          color: '#fff',
+                          fontSize: '12px',
+                          lineHeight: 1,
+                          padding: 0,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        ×
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setProductForm(prev => ({ ...prev, primaryImage: url }))}
+                        style={{
+                          width: '100%',
+                          border: 0,
+                          padding: '3px 4px',
+                          fontSize: '0.62rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          background: isPrimary ? '#b6ff00' : 'rgba(0,0,0,.75)',
+                          color: isPrimary ? '#000' : '#ccc'
+                        }}
+                      >
+                        {isPrimary ? 'PRIMARY' : 'Set cover'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
           <FormField label="Primary Image" value={productForm.primaryImage} onChange={e => setProductForm({ ...productForm, primaryImage: e.target.value })} />
           <FormField label="Tags (comma-separated)" value={productForm.tags} onChange={e => setProductForm({ ...productForm, tags: e.target.value })} />
           <FormField label="SEO Title" value={productForm.seoTitle} onChange={e => setProductForm({ ...productForm, seoTitle: e.target.value })} />

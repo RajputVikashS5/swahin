@@ -336,6 +336,18 @@ async function commitOrder(quote, { paymentMethod = 'COD', paymentStatus = 'Pend
         { $inc: { salesCount: item.qty } },
         session ? { session } : {}
       ).catch(() => {});
+
+      // Automatically quarantine product if stock reaches 0 after confirmed payment/order
+      if (paymentStatus === 'Paid' || !reserved) {
+        const quarantineResult = await Product.updateOne(
+          { id: item.id, stockQuantity: { $lte: 0 }, status: 'active' },
+          { $set: { status: 'quarantined', stockStatus: 'Out of stock' } },
+          session ? { session } : {}
+        ).catch(() => ({ modifiedCount: 0 }));
+        if (quarantineResult?.modifiedCount === 1) {
+          console.log(`⚠️ [AUTO-QUARANTINE] Product ${item.id} hit 0 stock after order ${id} and was quarantined.`);
+        }
+      }
     }
     return order;
   };

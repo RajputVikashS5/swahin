@@ -309,9 +309,14 @@ router.post('/products', requirePermission('products.create'), async (req, res) 
       }
     }
 
-    // Calculate aggregate stock from variants
-    const totalStock = finalVariants.reduce((sum, v) => sum + (v.stock || 0), 0);
-    const totalReserved = finalVariants.reduce((sum, v) => sum + (v.reserved || 0), 0);
+    // Calculate aggregate stock from variants, or use top-level stockQuantity if no variants
+    const requestedStock = Math.max(0, Math.floor(Number(req.body?.stockQuantity) || 0));
+    const totalStock = finalVariants.length > 0
+      ? finalVariants.reduce((sum, v) => sum + (v.stock || 0), 0)
+      : requestedStock;
+    const totalReserved = finalVariants.length > 0
+      ? finalVariants.reduce((sum, v) => sum + (v.reserved || 0), 0)
+      : 0;
     const available = totalStock - totalReserved;
     const stockStatus = available <= 0 ? 'Out of stock' : available < 5 ? 'Low stock' : 'In stock';
 
@@ -343,7 +348,7 @@ router.post('/products', requirePermission('products.create'), async (req, res) 
       stockStatus,
       status,
       isFeatured: isFeatured || false,
-      badges: badges || [],
+      badges: Array.isArray(badges) ? badges : [],
       seoTitle: seoTitle || '',
       seoDescription: seoDescription || '',
       relatedProductIds: relatedProductIds || []
@@ -405,6 +410,9 @@ router.patch('/products/:id', requirePermission('products.update'), async (req, 
     const product = await Product.findOne({ id: req.params.id });
     if (!product) return res.status(404).json({ error: 'Product not found' });
 
+    if (updateData.stockQuantity !== undefined) {
+      updateData.stockQuantity = Math.max(0, Math.floor(Number(updateData.stockQuantity) || 0));
+    }
     Object.assign(product, updateData);
     await product.save();
 
@@ -935,6 +943,26 @@ router.post('/upload', requireAdmin, upload.single('image'), validateUploadConte
   } catch (err) {
     console.error('Upload error:', err);
     res.status(500).json({ error: err.message || 'Upload failed' });
+  }
+});
+
+router.post('/upload-multiple', requireAdmin, upload.array('images', 15), validateUploadContent, async (req, res) => {
+  try {
+    const files = Array.isArray(req.files) ? req.files : [];
+    if (files.length === 0) {
+      return res.status(400).json({ error: 'Select one or more JPG, PNG, WEBP or GIF images (max 5MB each)' });
+    }
+    const results = await Promise.all(files.map((file) => persistUploadedImage(file, 'uploads')));
+    res.json({
+      ok: true,
+      count: results.length,
+      files: results,
+      urls: results.map((r) => r.url),
+      storage: results[0]?.storage || 'local'
+    });
+  } catch (err) {
+    console.error('Multi-upload error:', err);
+    res.status(500).json({ error: err.message || 'Multi-image upload failed' });
   }
 });
 
